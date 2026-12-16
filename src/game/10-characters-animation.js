@@ -83,7 +83,7 @@ function person(color,hero=false){
 function alignRod(obj,a,b){
   obj.position.copy(a).add(b).multiplyScalar(.5);
   obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());
-  obj.scale.y=b.distanceTo(a)/.66;
+  obj.scale.y=b.distanceTo(a)/.75;
 }
 function moveActorLegs(body,time,moving,dt,speed=1){
   const legs=body.userData.legs;
@@ -96,20 +96,24 @@ function turnActor(g,desired,dt,sharpness=13){
   const delta=Math.atan2(Math.sin(desired-g.rotation.y),Math.cos(desired-g.rotation.y));
   g.rotation.y+=delta*Math.min(1,dt*sharpness);
 }
-function animateArcher(body,time,hasTarget,dt,moving=false,dashing=false){
+function animateArcher(body,time,hasTarget,dt,moving=false,dashing=false,willFire=false){
   const rig=body.userData.rig;if(!rig)return;
   const isHero=body===hero.body;
   const cooldown=isHero?state.attackCd:(body.userData.attackCd??.6);
   const reload=isHero?state.shotInterval:.60;
-  const canAim=hasTarget&&rig.shotFlash<.70;
-  const charge=canAim?THREE.MathUtils.clamp(1-Math.max(0,cooldown)/reload,0,1):0;
+  const canAim=hasTarget&&(willFire||rig.shotFlash<.70);
+  const charge=willFire?1:canAim?THREE.MathUtils.clamp(1-Math.max(0,cooldown)/reload,0,1):0;
   const desiredPose=dashing?'dash':rig.shotFlash>.20?'release':canAim?(charge>.35?'draw':'aim'):moving?'run':'idle';
   if(rig.pose!==desiredPose){rig.pose=desiredPose;rig.poseTime=0}else rig.poseTime+=dt;
-  const smooth=Math.min(1,dt*13);
+  const smooth=willFire?1:1-Math.exp(-dt*17);
   const normalized=THREE.MathUtils.clamp(charge,0,1);
-  const targetDraw=(canAim?normalized:.015);
-  rig.draw=THREE.MathUtils.lerp(rig.draw,targetDraw,Math.min(1,dt*17));
+  const targetDraw=canAim?normalized*normalized*(3-2*normalized):0;
+  rig.draw=willFire?1:THREE.MathUtils.lerp(rig.draw,targetDraw,1-Math.exp(-dt*24));
+  const recoil=willFire?0:rig.shotFlash;
   const pull=rig.draw*.67;
+  // Release is a bounded pose, not an angle added on every frame.
+  const snap=recoil*recoil;
+  const nockZ=-pull+Math.sin(recoil*24)*recoil*.045;
   const walk=moving?Math.sin(time*.016+rig.phase):0;
   const breath=Math.sin(time*.0028+rig.phase);
   moveActorLegs(body,time,moving,dt,dashing?2:1);
@@ -117,25 +121,22 @@ function animateArcher(body,time,hasTarget,dt,moving=false,dashing=false){
   // Distinct, large silhouette changes: lowered bow at idle vs extended arm in aim.
   const leftX=dashing?-.28:aim?-1.20:(moving?-.35:-.13);
   const rightX=dashing?.62:aim?-1.06-normalized*.17:(moving?-.20:-.11);
-  rig.leftArm.rotation.x=THREE.MathUtils.lerp(rig.leftArm.rotation.x,leftX+(moving?walk*.09:breath*.025),smooth);
-  rig.rightArm.rotation.x=THREE.MathUtils.lerp(rig.rightArm.rotation.x,rightX+(moving?-walk*.18:0),smooth);
+  rig.leftArm.rotation.x=THREE.MathUtils.lerp(rig.leftArm.rotation.x,leftX+(moving?walk*.09:breath*.025)+snap*.16,smooth);
+  rig.rightArm.rotation.x=THREE.MathUtils.lerp(rig.rightArm.rotation.x,rightX+(moving?-walk*.18:0)+snap*.40,smooth);
   rig.leftArm.rotation.z=THREE.MathUtils.lerp(rig.leftArm.rotation.z,aim?-.17:-.38,smooth);
   rig.rightArm.rotation.z=THREE.MathUtils.lerp(rig.rightArm.rotation.z,aim?-.49:-.18,smooth);
   rig.leftArm.rotation.y=THREE.MathUtils.lerp(rig.leftArm.rotation.y,aim?.17:-.19,smooth);
   rig.rightArm.rotation.y=THREE.MathUtils.lerp(rig.rightArm.rotation.y,aim?-.26:-.05,smooth);
-  rig.rightArm.position.z=THREE.MathUtils.lerp(rig.rightArm.position.z,aim?-.07-pull*.63:0,smooth);
+  rig.rightArm.position.z=THREE.MathUtils.lerp(rig.rightArm.position.z,aim?-.07-pull*.63-snap*.12:0,smooth);
   rig.leftArm.position.z=THREE.MathUtils.lerp(rig.leftArm.position.z,aim?.24:-.02,smooth);
-  rig.bow.rotation.x=THREE.MathUtils.lerp(rig.bow.rotation.x,aim?.07:(moving?-.73:-1.06),smooth);
+  rig.bow.rotation.x=THREE.MathUtils.lerp(rig.bow.rotation.x,(aim?.07:(moving?-.73:-1.06))+snap*.25,smooth);
   rig.bow.rotation.z=THREE.MathUtils.lerp(rig.bow.rotation.z,aim?-.11:-.36,smooth);
   rig.bow.rotation.y=THREE.MathUtils.lerp(rig.bow.rotation.y,
     (aim?.035*Math.sin(time*.005+rig.phase):-.15+Math.sin(time*.002+rig.phase)*.09),smooth);
-  const recoil=rig.shotFlash;
-  rig.bow.rotation.x+=recoil*.53;
-  rig.leftArm.rotation.x+=recoil*.31;
-  rig.rightArm.rotation.x+=recoil*.56;
-  rig.heldArrow.position.set(.035,.015,-.18-pull*.94);
-  rig.heldArrow.visible=hasTarget&&recoil<.58;
-  const nock=new THREE.Vector3(-.08,0,-pull+Math.sin(recoil*25)*recoil*.07);
+  // The rear of the held arrow follows the nocking point throughout the draw.
+  rig.heldArrow.position.set(-.08,0,nockZ+.68);
+  rig.heldArrow.visible=hasTarget&&(willFire||recoil<.58);
+  const nock=new THREE.Vector3(-.08,0,nockZ);
   alignRod(rig.stringA,new THREE.Vector3(.04,.73,0),nock);
   alignRod(rig.stringB,nock,new THREE.Vector3(.04,-.73,0));
   body.userData.head.rotation.y=Math.sin(time*.0018+rig.phase)*.10;
@@ -145,5 +146,5 @@ function animateArcher(body,time,hasTarget,dt,moving=false,dashing=false){
   if(rig.cape){
     rig.cape.rotation.x=-.17+(moving?walk*.09:breath*.025)+(dashing?-.25:0);
   }
-  rig.shotFlash=Math.max(0,recoil-dt*5.4);
+  rig.shotFlash=willFire?0:Math.max(0,recoil-dt*6.8);
 }

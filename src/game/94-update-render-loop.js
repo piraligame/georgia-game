@@ -50,19 +50,20 @@ if(state.comboTimer===0)state.combo=0;
 state.missionTicker-=dt;if(state.missionTicker<=0){state.missionTicker=.55;updateMissions()}
 state.attackCd-=dt;
 const target=chooseDavidTarget(pos,facing,l);
-if(target && state.attackCd<=0){
+const willFire=!!target&&state.attackCd<=0;
+if(willFire){
   const aim=target.group.position.clone().sub(pos);
   // Face the actual arrow target BEFORE sampling the bow's world-space muzzle.
   hero.group.rotation.y=Math.atan2(aim.x,aim.z);
   const start=pos.clone().addScaledVector(aim.normalize(),.51);start.y=1.54;
+  animateArcher(hero.body,now,true,dt,l>.05,state.dashTime>0,true);
   hero.group.updateMatrixWorld(true);
   const rig=hero.body.userData.rig;
-  const bowOrigin=rig?rig.bow.localToWorld(new THREE.Vector3(.03,.06,.42)):start;
+  const bowOrigin=rig?rig.heldArrow.localToWorld(new THREE.Vector3(0,0,.75)):start;
   shoot(bowOrigin,target,state.damage,0xfbe5a0);
   state.attackCd=state.shotInterval*(state.battleCryTime>0?.76:1);
-  if(hero.body.userData.rig){hero.body.userData.rig.draw=0;hero.body.userData.rig.shotFlash=1;}
-}else{}
-animateArcher(hero.body,now,!!target,dt,l>.05,state.dashTime>0);
+  if(rig){rig.draw=0;rig.shotFlash=1;rig.heldArrow.visible=false;}
+}else animateArcher(hero.body,now,!!target,dt,l>.05,state.dashTime>0);
 // All enemy units remain full fidelity; cap concurrent meshes, NOT total wave size.
 const concurrentMax=mobileRenderer?(gamePixelRatio<.85?20:25):54;
 scheduleEnemyReinforcements();

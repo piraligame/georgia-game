@@ -666,9 +666,9 @@ body{background:#171a18}
 .partner-arrow{font-size:14px;color:#e8c27c}
 .partners-menu summary:focus-visible,.partners-list a:focus-visible{outline:2px solid #ffe9a0;outline-offset:-2px}
 
-/* 1.12 final HUD: build/upgrade at the bottom left, no player spell dock. */
-#siteDock,#siteDock.has-troops{left:max(8px,env(safe-area-inset-left));right:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:174px;max-width:45vw;max-height:43dvh;overflow-y:auto;touch-action:pan-y}
-#troopDock{right:max(8px,env(safe-area-inset-right));left:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:174px;max-width:43vw;max-height:43dvh;overflow-y:auto;touch-action:pan-y}
+/* 1.12 final HUD: build/upgrade at the bottom right, no player spell dock. */
+#siteDock,#siteDock.has-troops{right:max(8px,env(safe-area-inset-right))!important;left:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:174px;max-width:45vw;max-height:43dvh;overflow-y:auto;touch-action:pan-y}
+#troopDock{left:max(8px,env(safe-area-inset-left))!important;right:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:174px;max-width:43vw;max-height:43dvh;overflow-y:auto;touch-action:pan-y}
 #siteDock .dock-primary{order:10;min-height:44px}
 #siteDock .site-feedback{order:9}
 #siteDock .site-choices,#troopDock .troop-choices{max-height:25dvh;touch-action:pan-y}
