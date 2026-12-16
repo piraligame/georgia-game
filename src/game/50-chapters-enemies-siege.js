@@ -209,7 +209,7 @@ function launchEnemyArrow(enemy,targetType,targetObject=null){
  scene.add(arrow);
  const aim=targetType==='hero'?hero.group.position.clone():
     (targetType==='guard'||targetType==='structure')&&targetObject?targetObject.group.position.clone():castle.position.clone();
- state.enemyShots.push({mesh:arrow,aim,targetType,targetObject,life:2.25,speed:15.5,damage:(9+state.wave*.9)*2});
+ state.enemyShots.push({mesh:arrow,aim,targetType,targetObject,life:2.25,speed:15.5,damage:19.8*Math.pow(1.05,state.wave-1)});
  audio.play('arrow',.24);
 }
 function updateEnemyShots(dt){
@@ -263,11 +263,11 @@ function updateHazards(dt){
    if(!h.done&&h.time<=0){
      h.done=true;
      if(dist2(hero.group.position,h.position)<2.5&&state.dashTime<=0){
-       state.hp=Math.max(0,state.hp-(23+state.wave*.6)*2);
+       state.hp=Math.max(0,state.hp-47.2*Math.pow(1.05,state.wave-1));
        audio.play('damage',.8);
        if(state.hp<=0)endGame('hero');
      }
-     for(const g of [...state.guards])if(dist2(g.group.position,h.position)<2.5)damageGuard(g,58);
+     for(const g of [...state.guards])if(dist2(g.group.position,h.position)<2.5)damageGuard(g,58*Math.pow(1.05,state.wave-1));
      for(let i=0;i<13;i++)particle(h.position.x+rand(-1.9,1.9),rand(.5,1.3),h.position.z+rand(-1.9,1.9),0xff945f);
      h.time=-.25;
    }

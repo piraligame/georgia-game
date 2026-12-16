@@ -161,17 +161,16 @@ for(const enemy of [...state.enemies]){
   if(dist<(targetObj?1.55:targetingCastle?4.15:1.25)&&enemy.cd<=0){
     enemy.cd=.98;
     if(targetObj){
-      if(targetObj.kind==='guard'){damageGuard(targetObj,(10+state.wave)*2);continue}
-      const strike=(10+state.wave*(state.waveEvent==='siege'?1.4:1))*
-        (enemy.type==='ram'?2.9:1)*2;
+      if(targetObj.kind==='guard'){damageGuard(targetObj,22*Math.pow(1.05,state.wave-1));continue}
+      const strike=22*Math.pow(1.05,state.wave-1)*(state.waveEvent==='siege'?1.4:1)*(enemy.type==='ram'?2.9:1);
       damageStructure(targetObj,strike);
       audio.play('damage',.22);for(let i=0;i<2;i++)particle(ep.x,1,ep.z,0xf4cca4);
     }else if(targetingCastle){
-      state.fortHP=Math.max(0,state.fortHP-(7.7+state.wave*.77)*(state.waveEvent==='siege'?1.45:1)*(enemy.type==='ram'?3.2:1)*2);
+      state.fortHP=Math.max(0,state.fortHP-16.94*Math.pow(1.05,state.wave-1)*(state.waveEvent==='siege'?1.45:1)*(enemy.type==='ram'?3.2:1));
       audio.play('damage',.35);for(let i=0;i<3;i++)particle(ep.x,1,ep.z,0xff684e);
       if(state.fortHP<=0)endGame('castle');
     }else if(state.dashTime<=0){
-      state.hp=Math.max(0,state.hp-Math.max(4,9+state.wave*.42-state.level*.5)*2);
+      state.hp=Math.max(0,state.hp-Math.max(4,9.42*Math.pow(1.05,state.wave-1)-state.level*.5)*2);
       audio.play('damage',.7);for(let i=0;i<3;i++)particle(pos.x,1,pos.z,0xff5555);
       if(state.hp<=0)endGame('hero');
     }

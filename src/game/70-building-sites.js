@@ -303,8 +303,7 @@ function updateWorldConstruction(dt){
    if(siteChoicesOpen)for(const btn of siteChoiceArea.children)
      btn.classList.toggle('selected',btn.dataset.buildKind===item.kind);
    // Show a tiny price marker only when the player is within the site.
-   setWorldBillboard(item.title+' 🪙'+amount,item.pos,
-     item.slot?(item.kind==='wall'?5.15:item.kind==='tower'?5.3:item.kind==='ballista'?3.1:1.45):4.4);
+   worldBillboard.visible=false;
  }
  $('worldBuildInfo').classList.add('hidden');
  $('contextActions').classList.add('hidden');

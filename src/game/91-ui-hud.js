@@ -55,8 +55,6 @@ function ui(){
   $('castleLevel').textContent=state.castleLevel+'/5';
   $('castleUpgradeCost').textContent=state.castleLevel>=5?'MAX':'🪙 '+castleCost.coins+' 🌲 '+castleCost.wood;
   $('castleUpgradeBtn').disabled=state.castleLevel>=5||state.coins<castleCost.coins||state.wood<castleCost.wood;
-  $('cryBtn').disabled=state.cryCd>0||state.betweenWaves||state.paused;
-  $('cryCd').textContent=state.cryCd>0?Math.ceil(state.cryCd)+'წ':'მზადაა';
   if(buildMode==='army'){
     $('buildProgress').textContent='🛡️ '+state.guards.length+'/9';
     $('spotHint').textContent='🛡️ ყაზარმა • 3 ტიპის ჯარი • LV '+state.armyLevel+'/5';
@@ -73,10 +71,4 @@ function ui(){
   $('wallBtn').disabled=state.coins<20||!slots.some(s=>s.kind==='wall'&&!s.occupied);
   $('towerBtn').disabled=state.coins<45||!slots.some(s=>s.kind==='tower'&&!s.occupied);
   $('upgradeBtn').disabled=state.coins<60+(state.level-1)*35;
-  $('healBtn').disabled=state.coins<35||state.hp>=state.maxHp;
-  $('dashBtn').disabled=state.dashCd>0;
-  $('volleyBtn').disabled=state.volleyCd>0||state.betweenWaves;
-  $('volleyCd').textContent=state.volleyCd>0?Math.ceil(state.volleyCd)+'წ':'მზადაა';
-  $('meteorBtn').disabled=state.meteorCd>0||state.betweenWaves||state.paused;
-  $('meteorCd').textContent=state.meteorCd>0?Math.ceil(state.meteorCd)+'წ':'მზადაა';
 }

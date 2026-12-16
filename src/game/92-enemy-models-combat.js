@@ -121,9 +121,10 @@ const angle=lane+rand(-.22,.22),
 p.group.position.set(Math.cos(angle)*radius,0,Math.sin(angle)*radius);scene.add(p.group);
 // Strong enemy = 2 direct arrows; giant ram/general = 5; super-boss = 10.
 // Alpha 1.08: double enemy survivability, with proportionate hero hit count.
-const arrowHits=(superBoss?10:(ram||boss)?5:hard?2:1)*2;
-const pressure=1+Math.min(.55,(state.wave-1)*.020)+Math.min(.17,(state.castleLevel-1)*.032);
-const hp=Math.max(32,Math.ceil(state.damage*arrowHits*pressure));
+const baseHits=boss?20:(ram||hard)?5:2;
+const enemyStrength=Math.pow(1.05,Math.max(0,state.wave-(boss?4:1)));
+const arrowHits=Math.ceil(baseHits*enemyStrength);
+const hp=Math.max(32,Math.ceil(state.damage*baseHits*enemyStrength));
 const enemyBar=new THREE.Group();enemyBar.position.y=ram?4.00:(boss&&(general||shah))?4.40:cavalry?3.5:hard?2.45:2.28;p.group.add(enemyBar);
 const barBack=cube(enemyBar,boss||ram?1.25:.9,.10,.06,materials.dark);
 const barFront=cube(enemyBar,boss||ram?1.23:.88,.075,.07,boss||ram?materials.gold:materials.red,0,0,.03);

@@ -12,7 +12,7 @@ renderer.domElement.addEventListener('wheel',ev=>{
  if(!state.playing||state.paused)return;
  if(ev.shiftKey){ev.preventDefault();setCameraZoom(cameraZoom+(ev.deltaY<0?.045:-.045))}
 },{passive:false});
-addEventListener('keydown',ev=>{const k=ev.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))ev.preventDefault();if(k===' '&&!ev.repeat)dash();if(k==='q'&&!ev.repeat)build('wall');if(k==='e'&&!ev.repeat)build('tower');if(k==='r'&&!ev.repeat)upgrade();if(k==='f'&&!ev.repeat)(selectedEconomy?upgradeEconomy():upgradeStructure());if(k==='v'&&!ev.repeat)volley();if(k==='m'&&!ev.repeat)meteorStorm();if(k==='1'&&!ev.repeat)changeBuildMode('defense');if(k==='2'&&!ev.repeat)changeBuildMode('village');if(k==='g'&&!ev.repeat)recruitGuard();if(k==='p'&&!ev.repeat)(state.paused?closePause():openPause());if(k==='b'&&!ev.repeat)battleCry();
+addEventListener('keydown',ev=>{const k=ev.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))ev.preventDefault();if(k==='q'&&!ev.repeat)build('wall');if(k==='e'&&!ev.repeat)build('tower');if(k==='r'&&!ev.repeat)upgrade();if(k==='f'&&!ev.repeat)(selectedEconomy?upgradeEconomy():upgradeStructure());if(k==='1'&&!ev.repeat)changeBuildMode('defense');if(k==='2'&&!ev.repeat)changeBuildMode('village');if(k==='g'&&!ev.repeat)recruitGuard();if(k==='p'&&!ev.repeat)(state.paused?closePause():openPause());
 if(k==='h'&&!ev.repeat)recruitGuard('archer');if(k==='j'&&!ev.repeat)recruitGuard('healer');
 if(k==='3'&&!ev.repeat)changeBuildMode('army');if(k==='-'&&!ev.repeat)setCameraZoom(cameraZoom-.08);if(k==='='&&!ev.repeat)setCameraZoom(cameraZoom+.08)});
 addEventListener('keyup',ev=>{keys[ev.key.toLowerCase()]=false});
@@ -57,7 +57,7 @@ renderer.domElement.addEventListener('pointerup',releaseStick);
 renderer.domElement.addEventListener('pointercancel',releaseStick);
 window.addEventListener('pointerup',releaseStick);
 window.addEventListener('pointercancel',releaseStick);
-initThumbDash();
+
 
 $('musicToggle').onclick=()=>{audio.unlock();audio.toggleMusic();renderAudioControls()};
 $('sfxToggle').onclick=()=>{audio.unlock();audio.toggleSfx();renderAudioControls()};
@@ -66,14 +66,14 @@ document.addEventListener('pointerdown',()=>{if(state.playing&&!audio.state().ru
 $('rewardBow').onclick=()=>chooseReward('bow');
 $('rewardFort').onclick=()=>chooseReward('fort');
 $('rewardTower').onclick=()=>chooseReward('tower');
-$('volleyBtn').onclick=volley;
-$('meteorBtn').onclick=meteorStorm;
+
+
 $('structureUpgradeBtn').onclick=()=>selectedEconomy&&state.economy.includes(selectedEconomy)?upgradeEconomy():upgradeStructure();
 $('defenseTab').onclick=()=>changeBuildMode('defense');
 $('armyTab').onclick=()=>changeBuildMode('army');
 $('armyUpgradeBtn').onclick=trainArmy;
 $('castleUpgradeBtn').onclick=upgradeCastle;
-$('cryBtn').onclick=battleCry;
+
 $('archerRecruitBtn').onclick=()=>recruitGuard('archer');
 $('medicRecruitBtn').onclick=()=>recruitGuard('healer');
 $('rewardArmy').onclick=()=>chooseReward('army');
@@ -94,7 +94,7 @@ $('recruitNearbyBtn').onclick=()=>{
   const roles=['sword','archer','healer'];recruitGuard(roles[state.guards.length%roles.length])
 };
 $('upgradeHeroQuick').onclick=upgrade;
-$('wallBtn').onclick=()=>build('wall');$('towerBtn').onclick=()=>build('tower');$('trapBtn').onclick=()=>build('trap');$('ballistaBtn').onclick=()=>build('ballista');$('upgradeBtn').onclick=upgrade;$('healBtn').onclick=heal;$('dashBtn').onclick=dash;$('startBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};$('againBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};
+$('wallBtn').onclick=()=>build('wall');$('towerBtn').onclick=()=>build('tower');$('trapBtn').onclick=()=>build('trap');$('ballistaBtn').onclick=()=>build('ballista');$('upgradeBtn').onclick=upgrade;$('startBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};$('againBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};
 camera.position.copy(cameraFollowPosition(hero.group.position));
 camera.lookAt(hero.group.position.x,1.05,hero.group.position.z);showRecord();hasCheckpoint();ui();updateMissions();drawMiniMap();requestAnimationFrame(frame);
 

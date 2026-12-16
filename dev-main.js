@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import { createGameAudio } from './audio.js?v=1.12';
+import { createGameAudio } from './audio.js?v=1.12.2';
 
 // GEORGIA — playable 3D alpha. A separate project from PIRALI.
 const $ = id => document.getElementById(id);
@@ -1410,7 +1410,7 @@ function launchEnemyArrow(enemy,targetType,targetObject=null){
  scene.add(arrow);
  const aim=targetType==='hero'?hero.group.position.clone():
     (targetType==='guard'||targetType==='structure')&&targetObject?targetObject.group.position.clone():castle.position.clone();
- state.enemyShots.push({mesh:arrow,aim,targetType,targetObject,life:2.25,speed:15.5,damage:(9+state.wave*.9)*2});
+ state.enemyShots.push({mesh:arrow,aim,targetType,targetObject,life:2.25,speed:15.5,damage:19.8*Math.pow(1.05,state.wave-1)});
  audio.play('arrow',.24);
 }
 function updateEnemyShots(dt){
@@ -1464,11 +1464,11 @@ function updateHazards(dt){
    if(!h.done&&h.time<=0){
      h.done=true;
      if(dist2(hero.group.position,h.position)<2.5&&state.dashTime<=0){
-       state.hp=Math.max(0,state.hp-(23+state.wave*.6)*2);
+       state.hp=Math.max(0,state.hp-47.2*Math.pow(1.05,state.wave-1));
        audio.play('damage',.8);
        if(state.hp<=0)endGame('hero');
      }
-     for(const g of [...state.guards])if(dist2(g.group.position,h.position)<2.5)damageGuard(g,58);
+     for(const g of [...state.guards])if(dist2(g.group.position,h.position)<2.5)damageGuard(g,58*Math.pow(1.05,state.wave-1));
      for(let i=0;i<13;i++)particle(h.position.x+rand(-1.9,1.9),rand(.5,1.3),h.position.z+rand(-1.9,1.9),0xff945f);
      h.time=-.25;
    }
@@ -2001,8 +2001,7 @@ function updateWorldConstruction(dt){
    if(siteChoicesOpen)for(const btn of siteChoiceArea.children)
      btn.classList.toggle('selected',btn.dataset.buildKind===item.kind);
    // Show a tiny price marker only when the player is within the site.
-   setWorldBillboard(item.title+' 🪙'+amount,item.pos,
-     item.slot?(item.kind==='wall'?5.15:item.kind==='tower'?5.3:item.kind==='ballista'?3.1:1.45):4.4);
+   worldBillboard.visible=false;
  }
  $('worldBuildInfo').classList.add('hidden');
  $('contextActions').classList.add('hidden');
@@ -2565,8 +2564,6 @@ function ui(){
   $('castleLevel').textContent=state.castleLevel+'/5';
   $('castleUpgradeCost').textContent=state.castleLevel>=5?'MAX':'🪙 '+castleCost.coins+' 🌲 '+castleCost.wood;
   $('castleUpgradeBtn').disabled=state.castleLevel>=5||state.coins<castleCost.coins||state.wood<castleCost.wood;
-  $('cryBtn').disabled=state.cryCd>0||state.betweenWaves||state.paused;
-  $('cryCd').textContent=state.cryCd>0?Math.ceil(state.cryCd)+'წ':'მზადაა';
   if(buildMode==='army'){
     $('buildProgress').textContent='🛡️ '+state.guards.length+'/9';
     $('spotHint').textContent='🛡️ ყაზარმა • 3 ტიპის ჯარი • LV '+state.armyLevel+'/5';
@@ -2583,12 +2580,6 @@ function ui(){
   $('wallBtn').disabled=state.coins<20||!slots.some(s=>s.kind==='wall'&&!s.occupied);
   $('towerBtn').disabled=state.coins<45||!slots.some(s=>s.kind==='tower'&&!s.occupied);
   $('upgradeBtn').disabled=state.coins<60+(state.level-1)*35;
-  $('healBtn').disabled=state.coins<35||state.hp>=state.maxHp;
-  $('dashBtn').disabled=state.dashCd>0;
-  $('volleyBtn').disabled=state.volleyCd>0||state.betweenWaves;
-  $('volleyCd').textContent=state.volleyCd>0?Math.ceil(state.volleyCd)+'წ':'მზადაა';
-  $('meteorBtn').disabled=state.meteorCd>0||state.betweenWaves||state.paused;
-  $('meteorCd').textContent=state.meteorCd>0?Math.ceil(state.meteorCd)+'წ':'მზადაა';
 }
 function nearest(source,range,arr=state.enemies){let best=null,ds=range;for(const e of arr){const d=dist2(source,e.group.position);if(d<ds){best=e;ds=d}}return best}
 function bossTitleSprite(name,group,y=4.45){
@@ -2713,9 +2704,10 @@ const angle=lane+rand(-.22,.22),
 p.group.position.set(Math.cos(angle)*radius,0,Math.sin(angle)*radius);scene.add(p.group);
 // Strong enemy = 2 direct arrows; giant ram/general = 5; super-boss = 10.
 // Alpha 1.08: double enemy survivability, with proportionate hero hit count.
-const arrowHits=(superBoss?10:(ram||boss)?5:hard?2:1)*2;
-const pressure=1+Math.min(.55,(state.wave-1)*.020)+Math.min(.17,(state.castleLevel-1)*.032);
-const hp=Math.max(32,Math.ceil(state.damage*arrowHits*pressure));
+const baseHits=boss?20:(ram||hard)?5:2;
+const enemyStrength=Math.pow(1.05,Math.max(0,state.wave-(boss?4:1)));
+const arrowHits=Math.ceil(baseHits*enemyStrength);
+const hp=Math.max(32,Math.ceil(state.damage*baseHits*enemyStrength));
 const enemyBar=new THREE.Group();enemyBar.position.y=ram?4.00:(boss&&(general||shah))?4.40:cavalry?3.5:hard?2.45:2.28;p.group.add(enemyBar);
 const barBack=cube(enemyBar,boss||ram?1.25:.9,.10,.06,materials.dark);
 const barFront=cube(enemyBar,boss||ram?1.23:.88,.075,.07,boss||ram?materials.gold:materials.red,0,0,.03);
@@ -3058,17 +3050,16 @@ for(const enemy of [...state.enemies]){
   if(dist<(targetObj?1.55:targetingCastle?4.15:1.25)&&enemy.cd<=0){
     enemy.cd=.98;
     if(targetObj){
-      if(targetObj.kind==='guard'){damageGuard(targetObj,(10+state.wave)*2);continue}
-      const strike=(10+state.wave*(state.waveEvent==='siege'?1.4:1))*
-        (enemy.type==='ram'?2.9:1)*2;
+      if(targetObj.kind==='guard'){damageGuard(targetObj,22*Math.pow(1.05,state.wave-1));continue}
+      const strike=22*Math.pow(1.05,state.wave-1)*(state.waveEvent==='siege'?1.4:1)*(enemy.type==='ram'?2.9:1);
       damageStructure(targetObj,strike);
       audio.play('damage',.22);for(let i=0;i<2;i++)particle(ep.x,1,ep.z,0xf4cca4);
     }else if(targetingCastle){
-      state.fortHP=Math.max(0,state.fortHP-(7.7+state.wave*.77)*(state.waveEvent==='siege'?1.45:1)*(enemy.type==='ram'?3.2:1)*2);
+      state.fortHP=Math.max(0,state.fortHP-16.94*Math.pow(1.05,state.wave-1)*(state.waveEvent==='siege'?1.45:1)*(enemy.type==='ram'?3.2:1));
       audio.play('damage',.35);for(let i=0;i<3;i++)particle(ep.x,1,ep.z,0xff684e);
       if(state.fortHP<=0)endGame('castle');
     }else if(state.dashTime<=0){
-      state.hp=Math.max(0,state.hp-Math.max(4,9+state.wave*.42-state.level*.5)*2);
+      state.hp=Math.max(0,state.hp-Math.max(4,9.42*Math.pow(1.05,state.wave-1)-state.level*.5)*2);
       audio.play('damage',.7);for(let i=0;i<3;i++)particle(pos.x,1,pos.z,0xff5555);
       if(state.hp<=0)endGame('hero');
     }
@@ -3193,7 +3184,7 @@ renderer.domElement.addEventListener('wheel',ev=>{
  if(!state.playing||state.paused)return;
  if(ev.shiftKey){ev.preventDefault();setCameraZoom(cameraZoom+(ev.deltaY<0?.045:-.045))}
 },{passive:false});
-addEventListener('keydown',ev=>{const k=ev.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))ev.preventDefault();if(k===' '&&!ev.repeat)dash();if(k==='q'&&!ev.repeat)build('wall');if(k==='e'&&!ev.repeat)build('tower');if(k==='r'&&!ev.repeat)upgrade();if(k==='f'&&!ev.repeat)(selectedEconomy?upgradeEconomy():upgradeStructure());if(k==='v'&&!ev.repeat)volley();if(k==='m'&&!ev.repeat)meteorStorm();if(k==='1'&&!ev.repeat)changeBuildMode('defense');if(k==='2'&&!ev.repeat)changeBuildMode('village');if(k==='g'&&!ev.repeat)recruitGuard();if(k==='p'&&!ev.repeat)(state.paused?closePause():openPause());if(k==='b'&&!ev.repeat)battleCry();
+addEventListener('keydown',ev=>{const k=ev.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))ev.preventDefault();if(k==='q'&&!ev.repeat)build('wall');if(k==='e'&&!ev.repeat)build('tower');if(k==='r'&&!ev.repeat)upgrade();if(k==='f'&&!ev.repeat)(selectedEconomy?upgradeEconomy():upgradeStructure());if(k==='1'&&!ev.repeat)changeBuildMode('defense');if(k==='2'&&!ev.repeat)changeBuildMode('village');if(k==='g'&&!ev.repeat)recruitGuard();if(k==='p'&&!ev.repeat)(state.paused?closePause():openPause());
 if(k==='h'&&!ev.repeat)recruitGuard('archer');if(k==='j'&&!ev.repeat)recruitGuard('healer');
 if(k==='3'&&!ev.repeat)changeBuildMode('army');if(k==='-'&&!ev.repeat)setCameraZoom(cameraZoom-.08);if(k==='='&&!ev.repeat)setCameraZoom(cameraZoom+.08)});
 addEventListener('keyup',ev=>{keys[ev.key.toLowerCase()]=false});
@@ -3238,7 +3229,7 @@ renderer.domElement.addEventListener('pointerup',releaseStick);
 renderer.domElement.addEventListener('pointercancel',releaseStick);
 window.addEventListener('pointerup',releaseStick);
 window.addEventListener('pointercancel',releaseStick);
-initThumbDash();
+
 
 $('musicToggle').onclick=()=>{audio.unlock();audio.toggleMusic();renderAudioControls()};
 $('sfxToggle').onclick=()=>{audio.unlock();audio.toggleSfx();renderAudioControls()};
@@ -3247,14 +3238,14 @@ document.addEventListener('pointerdown',()=>{if(state.playing&&!audio.state().ru
 $('rewardBow').onclick=()=>chooseReward('bow');
 $('rewardFort').onclick=()=>chooseReward('fort');
 $('rewardTower').onclick=()=>chooseReward('tower');
-$('volleyBtn').onclick=volley;
-$('meteorBtn').onclick=meteorStorm;
+
+
 $('structureUpgradeBtn').onclick=()=>selectedEconomy&&state.economy.includes(selectedEconomy)?upgradeEconomy():upgradeStructure();
 $('defenseTab').onclick=()=>changeBuildMode('defense');
 $('armyTab').onclick=()=>changeBuildMode('army');
 $('armyUpgradeBtn').onclick=trainArmy;
 $('castleUpgradeBtn').onclick=upgradeCastle;
-$('cryBtn').onclick=battleCry;
+
 $('archerRecruitBtn').onclick=()=>recruitGuard('archer');
 $('medicRecruitBtn').onclick=()=>recruitGuard('healer');
 $('rewardArmy').onclick=()=>chooseReward('army');
@@ -3275,7 +3266,7 @@ $('recruitNearbyBtn').onclick=()=>{
   const roles=['sword','archer','healer'];recruitGuard(roles[state.guards.length%roles.length])
 };
 $('upgradeHeroQuick').onclick=upgrade;
-$('wallBtn').onclick=()=>build('wall');$('towerBtn').onclick=()=>build('tower');$('trapBtn').onclick=()=>build('trap');$('ballistaBtn').onclick=()=>build('ballista');$('upgradeBtn').onclick=upgrade;$('healBtn').onclick=heal;$('dashBtn').onclick=dash;$('startBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};$('againBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};
+$('wallBtn').onclick=()=>build('wall');$('towerBtn').onclick=()=>build('tower');$('trapBtn').onclick=()=>build('trap');$('ballistaBtn').onclick=()=>build('ballista');$('upgradeBtn').onclick=upgrade;$('startBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};$('againBtn').onclick=()=>{audio.unlock();reset();saveCheckpoint(true)};
 camera.position.copy(cameraFollowPosition(hero.group.position));
 camera.lookAt(hero.group.position.x,1.05,hero.group.position.z);showRecord();hasCheckpoint();ui();updateMissions();drawMiniMap();requestAnimationFrame(frame);
 
