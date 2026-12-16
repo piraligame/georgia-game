@@ -51,19 +51,22 @@ state.missionTicker-=dt;if(state.missionTicker<=0){state.missionTicker=.55;updat
 state.attackCd-=dt;
 const target=chooseDavidTarget(pos,facing,l);
 const willFire=!!target&&state.attackCd<=0;
+const aimPoint=target?new THREE.Vector3(target.group.position.x,1.05,target.group.position.z):null;
+if(target){
+  const yaw=Math.atan2(aimPoint.x-pos.x,aimPoint.z-pos.z);
+  // Face the target throughout the aiming cycle, not just for the firing frame.
+  if(willFire)hero.group.rotation.y=yaw;else turnActor(hero.group,yaw,dt,22);
+}
+animateArcher(hero.body,now,aimPoint,dt,l>.05,state.dashTime>0,willFire);
 if(willFire){
-  const aim=target.group.position.clone().sub(pos);
-  // Face the actual arrow target BEFORE sampling the bow's world-space muzzle.
-  hero.group.rotation.y=Math.atan2(aim.x,aim.z);
-  const start=pos.clone().addScaledVector(aim.normalize(),.51);start.y=1.54;
-  animateArcher(hero.body,now,true,dt,l>.05,state.dashTime>0,true);
   hero.group.updateMatrixWorld(true);
   const rig=hero.body.userData.rig;
-  const bowOrigin=rig?rig.heldArrow.localToWorld(new THREE.Vector3(0,0,.75)):start;
+  // Projectile center matches held arrow center; both point along the same target axis.
+  const bowOrigin=rig?rig.heldArrow.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(pos.x,1.54,pos.z);
   shoot(bowOrigin,target,state.damage,0xfbe5a0);
   state.attackCd=state.shotInterval*(state.battleCryTime>0?.76:1);
   if(rig){rig.draw=0;rig.shotFlash=1;rig.heldArrow.visible=false;}
-}else animateArcher(hero.body,now,!!target,dt,l>.05,state.dashTime>0);
+}
 // All enemy units remain full fidelity; cap concurrent meshes, NOT total wave size.
 const concurrentMax=mobileRenderer?(gamePixelRatio<.85?20:25):54;
 scheduleEnemyReinforcements();
@@ -222,7 +225,7 @@ for(const b of state.builds){
       const diff=target.group.position.clone().sub(b.group.position);
       archer.parent.rotation.y=Math.atan2(diff.x,diff.z)-b.group.rotation.y;
     }
-    animateArcher(archer,now,!!target,dt,false,false);
+    animateArcher(archer,now,target?new THREE.Vector3(target.group.position.x,1.05,target.group.position.z):null,dt,false,false,!!target&&b.cd<=0);
   }
   if(b.cd<=0&&target){
     shoot(new THREE.Vector3(b.group.position.x,b.group.userData.towerHeight||4.1,b.group.position.z),target,20+b.level*11+state.level*2+state.towerBonus+state.economy.filter(x=>x.kind==='forge').reduce((a,x)=>a+x.level*5,0),0x9df5af);

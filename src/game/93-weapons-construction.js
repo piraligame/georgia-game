@@ -25,6 +25,8 @@ function shoot(from,to,dmg,color=0xffdf84,splash=0){
   const feather=color===0x9df5af?materials.green:materials.yellow;
   cube(arrow,.24,.045,.10,feather,0,-.42,0);
   cube(arrow,.10,.045,.24,feather,0,-.42,0);
+  const direction=new THREE.Vector3(to.group.position.x,1.05,to.group.position.z).sub(arrow.position).normalize();
+  arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
   scene.add(arrow);state.shots.push({mesh:arrow,to,dmg,speed:36,life:1.8,splash,source:color===0xfbe5a0?'hero':'other'});
   audio.play('arrow',color===0x9df5af?.27:.78);
 }

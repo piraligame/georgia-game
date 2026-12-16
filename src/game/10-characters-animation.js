@@ -28,45 +28,50 @@ function person(color,hero=false){
   }
   body.userData.legs=legs;body.userData.head=head;
   if(hero){
-    const leftArm=new THREE.Group();leftArm.position.set(.38,1.37,.03);body.add(leftArm);
-    cube(leftArm,.28,.59,.26,costume,.09,-.27,.05);
-    sphere(leftArm,.17,materials.skin,.12,-.60,.10);
-    const rightArm=new THREE.Group();rightArm.position.set(-.38,1.37,.02);body.add(rightArm);
-    cube(rightArm,.28,.60,.26,costume,-.08,-.28,.05);
-    sphere(rightArm,.17,materials.skin,-.09,-.61,.10);
-
-    // Functional bow shape with decorated tips; draw is on local -Z axis.
-    const bow=new THREE.Group();leftArm.add(bow);bow.position.set(.26,-.44,.35);
-    bow.scale.set(1.22,1.24,1.1);
+    // Two-segment arms in body space. The hands are constrained to the bow grip and nock.
+    function bowArm(side){
+      const upper=cube(body,.25,1,.25,costume),lower=cube(body,.23,1,.23,costume);
+      const hand=sphere(body,.145,materials.skin);
+      return {upper,lower,hand,shoulder:new THREE.Vector3(side*.43,1.37,.02),side};
+    }
+    const leftArm=bowArm(1),rightArm=bowArm(-1);
+    // +Z is the arrow's actual flight axis; the limbs lie in the YZ plane.
+    const bow=new THREE.Group();body.add(bow);
     const wood=mat(0x754021,.69),lacquer=mat(0xc7954b,.4),cord=mat(0xffe6ae,.71);
     const outline=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(.04,-.73,0),new THREE.Vector3(.21,-.60,.015),
-      new THREE.Vector3(.36,-.29,.055),new THREE.Vector3(.4,0,.06),
-      new THREE.Vector3(.36,.29,.055),new THREE.Vector3(.21,.60,.015),
-      new THREE.Vector3(.04,.73,0)
+      new THREE.Vector3(0,-.73,-.36),new THREE.Vector3(0,-.60,-.20),
+      new THREE.Vector3(0,-.29,-.045),new THREE.Vector3(0,0,0),
+      new THREE.Vector3(0,.29,-.045),new THREE.Vector3(0,.60,-.20),
+      new THREE.Vector3(0,.73,-.36)
     ]);
-    mesh(bow,new THREE.TubeGeometry(outline,38,.058,8,false),wood);
+    mesh(bow,new THREE.TubeGeometry(outline,28,.058,6,false),wood);
     const inner=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(.08,-.62,-.07),new THREE.Vector3(.28,-.28,-.07),
-      new THREE.Vector3(.32,0,-.06),new THREE.Vector3(.28,.28,-.07),
-      new THREE.Vector3(.08,.62,-.07)
+      new THREE.Vector3(0,-.62,-.23),new THREE.Vector3(0,-.28,-.08),
+      new THREE.Vector3(0,0,-.045),new THREE.Vector3(0,.28,-.08),
+      new THREE.Vector3(0,.62,-.23)
     ]);
-    mesh(bow,new THREE.TubeGeometry(inner,32,.019,5,false),lacquer);
+    mesh(bow,new THREE.TubeGeometry(inner,20,.019,5,false),lacquer);
     for(const sign of [-1,1]){
-      sphere(bow,.105,lacquer,.06,sign*.72,0);
-      cube(bow,.14,.14,.11,materials.gold,.21,sign*.55,0);
+      sphere(bow,.075,lacquer,0,sign*.73,-.36);
+      cube(bow,.11,.14,.12,materials.gold,0,sign*.55,-.16);
     }
-    cube(bow,.16,.26,.16,materials.dark,.38,0,.04);
-    const stringA=cyl(bow,.020,.020,.75,cord),stringB=cyl(bow,.020,.020,.75,cord);
+    cube(bow,.14,.23,.14,materials.dark,0,-.10,0);
+    const stringA=cyl(bow,.016,.016,.75,cord),stringB=cyl(bow,.016,.016,.75,cord);
     const heldArrow=new THREE.Group();bow.add(heldArrow);
-    const shaft=cyl(heldArrow,.028,.028,1.36,materials.wood,0,0,0);shaft.rotation.x=Math.PI/2;
-    const arrowTip=cone(heldArrow,.12,.23,materials.wall,0,0,.75);arrowTip.rotation.x=Math.PI/2;
-    for(const xx of [-.09,.09])cube(heldArrow,.06,.14,.22,materials.yellow,xx,0,-.56);
+    const shaft=cyl(heldArrow,.025,.025,1.36,materials.wood,0,0,0);shaft.rotation.x=Math.PI/2;
+    const arrowTip=cone(heldArrow,.09,.19,materials.wall,0,0,.75);arrowTip.rotation.x=Math.PI/2;
+    for(const xx of [-.055,.055])cube(heldArrow,.045,.10,.18,materials.yellow,xx,0,-.56);
+    // Reusable scratch vectors prevent per-frame allocation for the new constraints.
+    const aimScratch={target:new THREE.Vector3(),forward:new THREE.Vector3(),side:new THREE.Vector3(),
+      up:new THREE.Vector3(),grip:new THREE.Vector3(),nock:new THREE.Vector3(),hand:new THREE.Vector3(),
+      tail:new THREE.Vector3(),elbow:new THREE.Vector3(),segment:new THREE.Vector3(),axis:new THREE.Vector3(0,1,0),
+      worldQ:new THREE.Quaternion(),matrix:new THREE.Matrix4(),zero:new THREE.Vector3(),
+      top:new THREE.Vector3(0,.73,-.36),bottom:new THREE.Vector3(0,-.73,-.36)};
     const quiver=cyl(body,.22,.25,.8,materials.wood,-.42,1.2,-.44);quiver.rotation.z=-.25;
     for(const xx of [-.51,-.36,-.23]){cyl(body,.025,.025,.70,materials.wall,xx,1.69,-.47)}
     const cape=mesh(body,new THREE.PlaneGeometry(.85,1.18),new THREE.MeshStandardMaterial({color:0x405953,side:THREE.DoubleSide,roughness:1}),0,1.1,-.46);
     cape.rotation.x=-.12;
-    body.userData.rig={bow,leftArm,rightArm,stringA,stringB,heldArrow,draw:0,shotFlash:0,phase:rand(0,6),
+    body.userData.rig={bow,leftArm,rightArm,stringA,stringB,heldArrow,aimScratch,draw:0,shotFlash:0,phase:rand(0,6),
       recoil:0,pose:'idle',poseTime:0,aimCharge:0,cape};
   }else{
     const leftArm=new THREE.Group();leftArm.position.set(-.39,1.4,.02);body.add(leftArm);
@@ -96,55 +101,78 @@ function turnActor(g,desired,dt,sharpness=13){
   const delta=Math.atan2(Math.sin(desired-g.rotation.y),Math.cos(desired-g.rotation.y));
   g.rotation.y+=delta*Math.min(1,dt*sharpness);
 }
-function animateArcher(body,time,hasTarget,dt,moving=false,dashing=false,willFire=false){
+function poseBowArm(arm,hand,scratch){
+  const elbow=scratch.elbow.copy(arm.shoulder).lerp(hand,.52);
+  elbow.x+=arm.side*.15;elbow.y-=.14;elbow.z-=.055;
+  function segment(obj,a,b){
+    const v=scratch.segment.subVectors(b,a);
+    obj.position.copy(a).add(b).multiplyScalar(.5);
+    obj.scale.y=Math.max(.06,v.length());
+    obj.quaternion.setFromUnitVectors(scratch.axis,v.normalize());
+  }
+  segment(arm.upper,arm.shoulder,elbow);
+  segment(arm.lower,elbow,hand);
+  arm.hand.position.copy(hand);
+}
+function animateArcher(body,time,targetWorld,dt,moving=false,dashing=false,willFire=false){
   const rig=body.userData.rig;if(!rig)return;
+  const hasTarget=!!targetWorld,s=rig.aimScratch;
   const isHero=body===hero.body;
   const cooldown=isHero?state.attackCd:(body.userData.attackCd??.6);
   const reload=isHero?state.shotInterval:.60;
-  const canAim=hasTarget&&(willFire||rig.shotFlash<.70);
-  const charge=willFire?1:canAim?THREE.MathUtils.clamp(1-Math.max(0,cooldown)/reload,0,1):0;
-  const desiredPose=dashing?'dash':rig.shotFlash>.20?'release':canAim?(charge>.35?'draw':'aim'):moving?'run':'idle';
-  if(rig.pose!==desiredPose){rig.pose=desiredPose;rig.poseTime=0}else rig.poseTime+=dt;
-  const smooth=willFire?1:1-Math.exp(-dt*17);
-  const normalized=THREE.MathUtils.clamp(charge,0,1);
-  const targetDraw=canAim?normalized*normalized*(3-2*normalized):0;
-  rig.draw=willFire?1:THREE.MathUtils.lerp(rig.draw,targetDraw,1-Math.exp(-dt*24));
   const recoil=willFire?0:rig.shotFlash;
-  const pull=rig.draw*.67;
-  // Release is a bounded pose, not an angle added on every frame.
-  const snap=recoil*recoil;
-  const nockZ=-pull+Math.sin(recoil*24)*recoil*.045;
-  const walk=moving?Math.sin(time*.016+rig.phase):0;
-  const breath=Math.sin(time*.0028+rig.phase);
+  const canAim=hasTarget&&(willFire||recoil<.70);
+  const charge=willFire?1:canAim?THREE.MathUtils.clamp(1-Math.max(0,cooldown)/reload,0,1):0;
+  const desired=canAim?(charge>.35?'draw':'aim'):recoil>.2?'release':moving?'run':'idle';
+  if(rig.pose!==desired){rig.pose=desired;rig.poseTime=0}else rig.poseTime+=dt;
+  const smooth=willFire?1:1-Math.exp(-dt*17);
+  const drawTarget=canAim?charge*charge*(3-2*charge):0;
+  rig.draw=willFire?1:THREE.MathUtils.lerp(rig.draw,drawTarget,1-Math.exp(-dt*24));
+  const walk=moving?Math.sin(time*.016+rig.phase):0,breath=Math.sin(time*.0028+rig.phase);
   moveActorLegs(body,time,moving,dt,dashing?2:1);
-  const aim=hasTarget?1:0;
-  // Distinct, large silhouette changes: lowered bow at idle vs extended arm in aim.
-  const leftX=dashing?-.28:aim?-1.20:(moving?-.35:-.13);
-  const rightX=dashing?.62:aim?-1.06-normalized*.17:(moving?-.20:-.11);
-  rig.leftArm.rotation.x=THREE.MathUtils.lerp(rig.leftArm.rotation.x,leftX+(moving?walk*.09:breath*.025)+snap*.16,smooth);
-  rig.rightArm.rotation.x=THREE.MathUtils.lerp(rig.rightArm.rotation.x,rightX+(moving?-walk*.18:0)+snap*.40,smooth);
-  rig.leftArm.rotation.z=THREE.MathUtils.lerp(rig.leftArm.rotation.z,aim?-.17:-.38,smooth);
-  rig.rightArm.rotation.z=THREE.MathUtils.lerp(rig.rightArm.rotation.z,aim?-.49:-.18,smooth);
-  rig.leftArm.rotation.y=THREE.MathUtils.lerp(rig.leftArm.rotation.y,aim?.17:-.19,smooth);
-  rig.rightArm.rotation.y=THREE.MathUtils.lerp(rig.rightArm.rotation.y,aim?-.26:-.05,smooth);
-  rig.rightArm.position.z=THREE.MathUtils.lerp(rig.rightArm.position.z,aim?-.07-pull*.63-snap*.12:0,smooth);
-  rig.leftArm.position.z=THREE.MathUtils.lerp(rig.leftArm.position.z,aim?.24:-.02,smooth);
-  rig.bow.rotation.x=THREE.MathUtils.lerp(rig.bow.rotation.x,(aim?.07:(moving?-.73:-1.06))+snap*.25,smooth);
-  rig.bow.rotation.z=THREE.MathUtils.lerp(rig.bow.rotation.z,aim?-.11:-.36,smooth);
-  rig.bow.rotation.y=THREE.MathUtils.lerp(rig.bow.rotation.y,
-    (aim?.035*Math.sin(time*.005+rig.phase):-.15+Math.sin(time*.002+rig.phase)*.09),smooth);
-  // The rear of the held arrow follows the nocking point throughout the draw.
-  rig.heldArrow.position.set(-.08,0,nockZ+.68);
-  rig.heldArrow.visible=hasTarget&&(willFire||recoil<.58);
-  const nock=new THREE.Vector3(-.08,0,nockZ);
-  alignRod(rig.stringA,new THREE.Vector3(.04,.73,0),nock);
-  alignRod(rig.stringB,nock,new THREE.Vector3(.04,-.73,0));
-  body.userData.head.rotation.y=Math.sin(time*.0018+rig.phase)*.10;
-  body.position.y=(moving?Math.abs(walk)*.095:breath*.02);
-  body.rotation.z=THREE.MathUtils.lerp(body.rotation.z,(moving?walk*.075:breath*.021)-recoil*.10,smooth);
-  body.rotation.x=THREE.MathUtils.lerp(body.rotation.x,(dashing?-.34:aim?-.055:0)+recoil*.10,smooth);
-  if(rig.cape){
-    rig.cape.rotation.x=-.17+(moving?walk*.09:breath*.025)+(dashing?-.25:0);
+  body.position.y=moving?Math.abs(walk)*.095:breath*.02;
+  body.rotation.z=THREE.MathUtils.lerp(body.rotation.z,moving?walk*.045:breath*.014,smooth);
+  body.rotation.x=THREE.MathUtils.lerp(body.rotation.x,hasTarget?-.035:0,smooth);
+  body.updateWorldMatrix(true,false);
+  // Convert the target and upright axis into body space, even with a rotated parent.
+  body.getWorldQuaternion(s.worldQ).invert();
+  s.up.set(0,1,0).applyQuaternion(s.worldQ);
+  if(hasTarget){
+    body.worldToLocal(s.target.copy(targetWorld));
+    s.forward.set(s.target.x,0,s.target.z);
+    if(s.forward.lengthSq()<1e-8)s.forward.set(0,0,1);
+    s.forward.normalize();s.side.set(s.forward.z,0,-s.forward.x);
+    s.grip.set(0,1.30,0).addScaledVector(s.forward,.66).addScaledVector(s.side,.25);
+    // Align bow +Z to the target, independent of screen direction or arm rotation.
+    s.forward.subVectors(s.target,s.grip);
+    if(s.forward.lengthSq()<1e-8)s.forward.set(0,0,1);
+    s.forward.normalize();
+    // LookAt's +Z axis points from the second argument to the first.
+    if(Math.abs(s.forward.dot(s.up))>.985)s.up.set(1,0,0);
+    s.matrix.lookAt(s.forward,s.zero,s.up);
+    rig.bow.quaternion.setFromRotationMatrix(s.matrix);
+    rig.bow.position.copy(s.grip);
+  }else{
+    rig.bow.position.set(.49,.90,.30+walk*.06);
+    rig.bow.quaternion.setFromEuler(new THREE.Euler(.57,0,-.34));
   }
+  const pull=rig.draw*.55;
+  const nockZ=-.36-pull+Math.sin(recoil*24)*recoil*.035;
+  s.nock.set(0,0,nockZ);
+  rig.heldArrow.position.set(0,0,nockZ+.68);
+  rig.heldArrow.visible=hasTarget&&(willFire||recoil<.58);
+  alignRod(rig.stringA,s.top,s.nock);
+  alignRod(rig.stringB,s.nock,s.bottom);
+  // Both hands track actual bow points; no compounded Euler rotation or detached grip.
+  s.hand.set(0,-.10,0).applyQuaternion(rig.bow.quaternion).add(rig.bow.position);
+  poseBowArm(rig.leftArm,s.hand,s);
+  if(hasTarget){
+    s.tail.copy(s.nock).applyQuaternion(rig.bow.quaternion).add(rig.bow.position);
+    // Release the string, then settle back into the next draw.
+    s.tail.z-=recoil*.12;
+  }else s.tail.set(-.49,.78,.18-walk*.11);
+  poseBowArm(rig.rightArm,s.tail,s);
+  body.userData.head.rotation.y=hasTarget?0:Math.sin(time*.0018+rig.phase)*.10;
+  if(rig.cape)rig.cape.rotation.x=-.17+(moving?walk*.09:breath*.025);
   rig.shotFlash=willFire?0:Math.max(0,recoil-dt*6.8);
 }
