@@ -146,7 +146,7 @@ function hitEnemy(e,dmg){audio.play('impact',e.hp<=dmg?.54:.38);
   state.combo=state.comboTimer>0?Math.min(8,state.combo+1):1;state.comboTimer=2.7;
   state.score+=Math.floor(e.reward*10*(1+.16*(state.combo-1)));
   coin(pos.x,pos.z,e.reward);for(let i=0;i<5;i++)particle(pos.x,1,pos.z,0xffd36b);if(state.kills%25===0)showToast('⚔️ '+state.kills+' მტერი • შესანიშნავია!')}}
-function particle(x,y,z,color){if(state.particles.length>=(mobileRenderer?64:130))return;const p=sphere(scene,.1,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}),x,y,z);p.castShadow=false;state.particles.push({mesh:p,vx:rand(-2,2),vy:rand(1,4),vz:rand(-2,2),life:.55})}
+function particle(x,y,z,color){if(state.particles.length>=(mobileRenderer?42:130))return;const p=sphere(scene,.1,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}),x,y,z);p.castShadow=false;state.particles.push({mesh:p,vx:rand(-2,2),vy:rand(1,4),vz:rand(-2,2),life:.55})}
 // Reclaim unique geometries and materials when large enemy waves or upgraded models vanish.
 const sharedMaterials=new Set(Object.values(materials));
 function disposeActor(group){

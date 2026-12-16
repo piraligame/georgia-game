@@ -1,9 +1,9 @@
 {
   "name": "georgia-game",
-  "version": "1.0.10",
+  "version": "1.12.0",
   "private": true,
   "type": "module",
-  "description": "GEORGIA Alpha 1.10: aligned Georgian flag and centered castle battlement in app icon, stable Android update from 1.09",
+  "description": "GEORGIA 1.12: partners and mobile performance",
   "scripts": {
     "start": "npx serve . -l 8080",
     "check": "python scripts/build_game.py && node --check main.js && node --check dev-main.js",

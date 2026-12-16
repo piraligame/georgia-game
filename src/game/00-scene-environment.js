@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import { createGameAudio } from './audio.js?v=1.11';
+import { createGameAudio } from './audio.js?v=1.12';
 
 // GEORGIA — playable 3D alpha. A separate project from PIRALI.
 const $ = id => document.getElementById(id);
@@ -17,15 +17,15 @@ function renderAudioControls(){
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8dc8bf);
 scene.fog = new THREE.FogExp2(0x9ac9b7, .009);
-const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+const mobileRenderer=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches||innerWidth<760;
+const renderer = new THREE.WebGLRenderer({antialias:!mobileRenderer,alpha:false,powerPreference:'high-performance'});
 // Scalable resolution avoids sustained overheating on phones with large late-game armies.
-const mobileRenderer=innerWidth<760;
 let gamePixelRatio=Math.min(devicePixelRatio||1,mobileRenderer?1.05:1.5);
 renderer.setPixelRatio(gamePixelRatio);
 let fpsTime=0,fpsFrames=0,fpsGoodStreak=0;
 function tuneGraphics(dt){
  if(!mobileRenderer||!state.playing||state.paused)return;
- fpsTime+=Math.min(dt,.1);fpsFrames++;
+ fpsTime+=dt;fpsFrames++;
  if(fpsTime<2.4)return;
  const fps=fpsFrames/fpsTime;fpsTime=0;fpsFrames=0;
  if(fps<43&&gamePixelRatio>.76){

@@ -12,6 +12,8 @@ export function createGameAudio(){
   let activeMusicVoices=0,activeSfxVoices=0;
   const effectCooldown={arrow:.105,impact:.115,coin:.09,build:.22,upgrade:.18,damage:.22,dash:.20,wave:.70,defeat:1.2};
   const lastEffect=Object.create(null);
+  const mobileAudio=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches;
+  const maxFx=mobileAudio?8:14,maxMusic=mobileAudio?14:24;
   const MIDI=n=>440*Math.pow(2,(n-69)/12);
   function create(){
     if(ctx)return;
@@ -41,7 +43,7 @@ export function createGameAudio(){
   function osc(type,hz,time,duration,volume,bus=musicBus,slide=null){
     if(!ctx||ctx.state!=='running')return;
     const fx=bus===sfxBus;
-    if(fx?activeSfxVoices>=14:activeMusicVoices>=24)return;
+    if(fx?activeSfxVoices>=maxFx:activeMusicVoices>=maxMusic)return;
     if(fx)activeSfxVoices++;else activeMusicVoices++;
     const tone=ctx.createOscillator();tone.type=type;tone.frequency.setValueAtTime(Math.max(25,hz),time);
     if(slide)tone.frequency.exponentialRampToValueAtTime(Math.max(25,slide),time+duration*.8);
@@ -55,7 +57,7 @@ export function createGameAudio(){
     tone.start(time);tone.stop(time+duration+.025);
   }
   function noise(time,duration,volume,cutoff=2200){
-    if(!ctx||ctx.state!=='running'||!noiseBuffer||activeSfxVoices>=14)return;
+    if(!ctx||ctx.state!=='running'||!noiseBuffer||activeSfxVoices>=maxFx)return;
     activeSfxVoices++;
     const src=ctx.createBufferSource();src.buffer=noiseBuffer;
     const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=cutoff;
@@ -95,7 +97,7 @@ export function createGameAudio(){
   function schedule(){
     if(!ctx||ctx.state!=='running'||!prefs.music||!started)return;
     // Skip late notes rather than scheduling an audible burst after a frame stall.
-    if(nextNote<ctx.currentTime-.20)nextNote=ctx.currentTime+.06;
+    if(nextNote<ctx.currentTime){const missed=Math.ceil((ctx.currentTime-nextNote)/beat);step+=missed;nextNote=ctx.currentTime+.06;}
     let n=0;
     while(nextNote<ctx.currentTime+.28 && n++<8){
       const index=step%tune.length, chord=Math.floor(index/8)%chords.length;

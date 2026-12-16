@@ -20,7 +20,18 @@ Object.assign(state,{playing:true,dead:false,coins:185,wood:75,meteorCd:0,score:
  villagerGoal:1,rescued:0,lost:0,totalRescued:0,settlementTier:0,villageIncomeTimer:15,betweenWaves:false,paused:false,waveEvent:'normal',miniTimer:0,uiCd:0,waveWait:0});
 hero.group.position.set(0,0,3.1);hero.group.scale.setScalar(1.10);previousAimTarget=null;facing.set(0,0,-1);$('intro').classList.add('hidden');$('over').classList.add('hidden');$('guide').classList.add('hidden');$('center').style.pointerEvents='none';beginWave();ui()}
 function endGame(reason='hero'){if(state.dead)return;saveRecord(Math.max(0,state.wave-1));clearCheckpoint();$('rewardOverlay').classList.add('hidden');audio.play('defeat');state.dead=true;state.playing=false;$('result').textContent=(reason==='castle'?'🏰 ციხესიმაგრე დაინგრა! ':'🏹 გმირი დამარცხდა! ')+'მიაღწიე '+state.wave+'-ე ტალღამდე • დაამარცხე '+state.kills+' მტერი • ააშენე '+state.builds.length+' ნაგებობა';$('over').classList.remove('hidden');$('center').style.pointerEvents='auto'}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.17,Math.max(0,(now-(state.lastTime||now))/1000));state.lastTime=now;
+let lastDrawTime=0,nextDrawAt=0,previousFrameInterval=0;
+const animationFrustum=new THREE.Frustum(),animationMatrix=new THREE.Matrix4(),animationSphere=new THREE.Sphere(new THREE.Vector3(),4.5);
+function frame(now){requestAnimationFrame(frame);
+ if(document.hidden){state.lastTime=0;lastDrawTime=0;nextDrawAt=0;return;}
+ const interval=state.playing&&!state.paused&&!state.dead?(mobileRenderer?1000/60:0):1000/24;
+ if(interval!==previousFrameInterval){nextDrawAt=0;previousFrameInterval=interval;}
+ if(interval&&now+1<nextDrawAt)return;
+ nextDrawAt=interval?(nextDrawAt&&now-nextDrawAt<interval*2?nextDrawAt+interval:now+interval):now;
+ const elapsed=Math.max(0,(now-(lastDrawTime||now))/1000);lastDrawTime=now;
+ const dt=Math.min(.17,Math.max(0,(now-(state.lastTime||now))/1000));state.lastTime=now;
+ camera.updateMatrixWorld();animationMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);animationFrustum.setFromProjectionMatrix(animationMatrix);
+
 const pos=hero.group.position;
 if(state.playing&&!state.paused&&!state.dead){autoSaveAccumulator+=dt;if(autoSaveAccumulator>12){autoSaveAccumulator=0;saveCheckpoint(true)}}
 if(state.playing&&!state.betweenWaves&&!state.paused){
@@ -105,6 +116,9 @@ for(const enemy of [...state.enemies]){
   if(dist>.15)turnActor(enemy.group,Math.atan2(dirx,dirz),dt,10);
   // The same full-size animated character is displayed across the whole battlefield.
   enemy.group.visible=true;
+  animationSphere.center.set(ep.x,1.8,ep.z);
+  const animateVisible=!mobileRenderer||animationFrustum.intersectsSphere(animationSphere);
+  if(animateVisible){
   enemy.body.position.y=(enemy.type==='ram'?.95:enemy.group.userData.horse?1.18:0)+Math.abs(Math.sin(now*.011+ep.x))*.075;
   if(enemy.group.userData.horse){
     enemy.group.userData.horse.rotation.x=Math.sin(now*.009+ep.x)*.025;
@@ -116,7 +130,9 @@ for(const enemy of [...state.enemies]){
   moveActorLegs(enemy.body,now+ep.x*300,!enemy.group.userData.horse&&dist>1.25,dt,enemy.speed/2.2);
   if(enemy.body.userData.rightArm)enemy.body.userData.rightArm.rotation.x= -.22+Math.sin(now*.013+ep.z)*.16;
   if(enemy.body.userData.leftArm)enemy.body.userData.leftArm.rotation.x=.14-Math.sin(now*.013+ep.z)*.16;
+  }
   enemy.cd-=dt;enemy.hit=Math.max(0,enemy.hit-dt);
+  if(animateVisible){
   enemy.body.scale.setScalar(enemy.hit>0?1.08:1);
   enemy.body.rotation.z=THREE.MathUtils.lerp(enemy.body.rotation.z,enemy.hit>0?.25:0,Math.min(1,dt*16));
   enemy.body.userData.head.rotation.y=Math.sin(now*.003+ep.x)*.08;
@@ -124,6 +140,7 @@ for(const enemy of [...state.enemies]){
     const width=(enemy.type==='captain'||enemy.type==='ram'?1.23:.88);
     enemy.barFront.scale.x=Math.max(.008,enemy.hp/enemy.maxHp);
     enemy.barFront.position.x=-(width*(1-enemy.hp/enemy.maxHp))*.5;
+  }
   }
   if(enemy.type==='captain'){
     enemy.specialCd-=dt;
@@ -264,4 +281,4 @@ flag.rotation.y=-.35+Math.sin(now*.0017)*.075;
 const desired=cameraFollowPosition(pos);
 camera.position.lerp(desired,Math.min(1,dt*3.4));
 camera.lookAt(pos.x,1.05,pos.z);
-renderer.render(scene,camera);tuneGraphics(dt)}
+renderer.render(scene,camera);if(elapsed>0)tuneGraphics(elapsed)}

@@ -136,7 +136,7 @@ function restoreSnapshot(){
  $('pauseOverlay').classList.add('hidden');
  state.paused=false;
  saveCheckpoint(true); // Preserve all Alpha 0.7–0.9 backups and upgrade to version 10.
- showToast('💾 Alpha 0.9 • შენახული სამეფო აღდგენილია • ტალღა '+state.wave);
+ showToast('💾  • შენახული სამეფო აღდგენილია • ტალღა '+state.wave);
  ui();updateMissions();return true;
 }
 function openPause(){

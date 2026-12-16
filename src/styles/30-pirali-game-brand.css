@@ -26,3 +26,17 @@ body{background:#171a18}
 @media(max-width:430px){.studio-credit{font-size:10px;margin:8px auto 2px}}
 
 .modal#intro{max-height:calc(100dvh - 18px);overflow-y:auto;scrollbar-width:thin}
+
+/* Official 1.12: partners in the original menu, expandable on compact displays. */
+.partners-menu{width:min(100%,360px);margin:9px auto 0;text-align:left;border:1px solid #6f9dbd88;border-radius:12px;background:#1f3a4b;color:#f5f8fa;overflow:hidden}
+.partners-menu summary{cursor:pointer;list-style:none;padding:11px 15px;text-align:center;font-weight:800;font-size:14px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+.partners-menu summary::-webkit-details-marker{display:none}
+.partners-menu summary:after{content:'▾';font-size:12px}.partners-menu[open] summary:after{content:'▴'}
+.partners-list{display:grid;padding:0 10px 6px}
+.partners-list a{display:flex;align-items:center;gap:10px;padding:8px 2px;color:#f4f6f7;text-decoration:none;border-top:1px solid #ffffff20;min-height:53px}
+.partners-list a img{width:36px;height:36px;border-radius:9px;object-fit:contain;flex:0 0 36px}
+.partners-list a span:nth-child(2){min-width:0;flex:1}
+.partners-list a strong{display:block;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.partners-list a small{display:block;font-size:10px;color:#c5d5df;line-height:1.35;margin:2px 0 0;text-align:left}
+.partner-arrow{font-size:14px;color:#e8c27c}
+.partners-menu summary:focus-visible,.partners-list a:focus-visible{outline:2px solid #ffe9a0;outline-offset:-2px}
