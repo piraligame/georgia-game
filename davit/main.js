@@ -379,7 +379,7 @@ function turnActor(g,desired,dt,sharpness=13){
   const delta=Math.atan2(Math.sin(desired-g.rotation.y),Math.cos(desired-g.rotation.y));
   g.rotation.y+=delta*Math.min(1,dt*sharpness);
 }
-function poseBowArm(arm,hand,scratch){
+function poseBowArm(arm,hand,scratch,solved){
   const elbow=scratch.elbow.copy(arm.shoulder).lerp(hand,.52);
   elbow.x+=arm.side*.15;elbow.y-=.14;elbow.z-=.055;
   function segment(obj,a,b){
@@ -388,10 +388,102 @@ function poseBowArm(arm,hand,scratch){
     obj.scale.y=Math.max(.06,v.length());
     obj.quaternion.setFromUnitVectors(scratch.axis,v.normalize());
   }
+  if(solved)elbow.copy(solved);
   segment(arm.upper,arm.shoulder,elbow);
   segment(arm.lower,elbow,hand);
   arm.hand.position.copy(hand);
 }
+// David faces across the bow. Work in chest space so the draw elbow and wrist
+// stay on the front side of the tunic even as the actor changes world yaw.
+function davidShot(body,time,target,dt,walk,fire){
+ const rig=body.userData.rig,s=rig.aimScratch,live=body===hero.body;
+ const k=rig.archery??= {
+  anchor:new THREE.Vector3(),rest:new THREE.Vector3(),aim:new THREE.Quaternion(),low:new THREE.Quaternion().setFromEuler(new THREE.Euler(.57,-.85,-.34)),
+  elbow:new THREE.Vector3(),direction:new THREE.Vector3(),pole:new THREE.Vector3(),wrist:new THREE.Vector3(),
+  raised:0,last:0,after:1
+ };
+ const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+ const demo=live?null:rig.demo;
+ if(fire)k.after=0;else k.after+=dt;
+ const cycle=live?state.shotInterval*(state.battleCryTime>0?.76:1):1;
+ const recovery=Math.min(.15,cycle*.41);
+ const release=demo?demo.release:k.after/recovery;
+ const following=release<1;
+ const up=demo?demo.up:target||following?1:0;
+ k.raised=demo?up:fire?1:THREE.MathUtils.lerp(k.raised,up,1-Math.exp(-dt*22));
+ const lift=k.raised;
+ const charge=demo?demo.draw:fire?1:!target?0:ease((1-state.attackCd/cycle-.36)/.60);
+ rig.draw=charge;
+ const range=target?body.parent.worldToLocal(s.target.copy(target)).setY(0).length():0;
+ if(target)k.twist=1.02+.25*ease((range-1)/2);
+ body.rotation.y=-(k.twist??1.27)*lift;
+ body.userData.head.rotation.y=-body.rotation.y*.97+.065*(1-lift)*Math.sin(time*.0018+rig.phase);
+ body.updateWorldMatrix(true,false);
+ if(target){
+  body.worldToLocal(s.target.copy(target));
+  const distance=Math.hypot(s.target.x,s.target.z);
+  const near=1-ease((distance-1.05)/1.65);
+  k.anchor.set(-.045,1.696-.16*near,.367+.042*near);
+  s.forward.subVectors(s.target,k.anchor).normalize();
+  // Keep the bow out in front during turns, while the release frame tracks the real target.
+  if(!fire && (s.forward.x<.42 || s.forward.z<-.06))s.forward.set(.955,-.10,.28).normalize();
+  body.getWorldQuaternion(s.worldQ).invert();
+  s.up.set(0,1,0).applyQuaternion(s.worldQ);
+  s.matrix.lookAt(s.forward,s.zero,s.up);
+  k.aim.setFromRotationMatrix(s.matrix);
+  s.grip.copy(k.anchor).addScaledVector(s.forward,.873);
+  k.last=1;
+ }
+ if(!k.last){s.grip.set(.78,1.62,.55);k.aim.copy(k.low)}
+ rig.bow.position.set(.49,.90,.30+walk*.06).lerp(s.grip,lift);
+ rig.bow.quaternion.copy(k.low).slerp(k.aim,lift);
+ const stringDraw=following?1-ease(release/.29):charge;
+ // Extend the bow arm as the drawing arm pulls back.
+ if(lift>0){
+  const extension=following?1-ease((release-.4)/.60):charge;
+  s.side.set(0,0,1).applyQuaternion(rig.bow.quaternion);
+  rig.bow.position.addScaledVector(s.side,-.135*(1-extension)*lift);
+ }
+ const nockZ=-.36-.513*stringDraw;
+ s.nock.set(0,0,nockZ);
+ rig.heldArrow.position.set(0,0,nockZ+.68);
+ rig.heldArrow.visible=!!target&&lift>.78&&(!following||fire);
+ alignRod(rig.stringA,s.top,s.nock);alignRod(rig.stringB,s.nock,s.bottom);
+ s.hand.set(0,-.10,0).applyQuaternion(rig.bow.quaternion).add(rig.bow.position);
+ s.tail.copy(s.nock).applyQuaternion(rig.bow.quaternion).add(rig.bow.position);
+ if(following){
+  // Fingers slide along the jaw after the string has left them. Return above the belt.
+  k.wrist.copy(k.anchor);
+  k.wrist.x-=.165*ease(release/.38);
+  k.wrist.z+=.052*Math.sin(Math.PI*release);
+  s.tail.lerp(k.wrist,1-ease((release-.40)/.60));
+ }
+ // Guide the hand around the outside of the chest while raising or lowering.
+ s.tail.lerp(k.rest.set(-.49,.78,.19-walk*.11),1-lift);
+ s.tail.z+=.29*Math.sin(Math.PI*lift);
+ // Keep a bracer's width of clearance while switching targets or lowering the bow.
+ const envelope=.406*Math.sqrt(Math.max(0,1-(s.tail.x/.51)**2));
+ if(s.tail.z<envelope && (!target||lift<.93||following))s.tail.z=envelope;
+ const pull=following?1-ease((release-.40)/.60):charge;
+ for(const arm of [rig.leftArm,rig.rightArm]){
+  const right=arm===rig.rightArm,end=right?s.tail:s.hand;
+  const axis=k.direction.subVectors(end,arm.shoulder),len=Math.max(.001,axis.length());
+  axis.multiplyScalar(1/len);
+  const mid=len*.5;
+  const bend=Math.sqrt(Math.max(.002,.432**2-mid*mid));
+  const pole=k.pole;
+  if(right)pole.set(-.9,-.65+pull*.96,.86+.55*pull);
+  else pole.set(.5,-1,-.4);
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+  k.elbow.copy(arm.shoulder).addScaledVector(axis,mid).addScaledVector(pole,bend);
+  if(right){
+   k.elbow.x=Math.min(k.elbow.x,-.24-.17*pull);
+   k.elbow.z=Math.max(k.elbow.z,.12+.251*lift,.405*Math.sqrt(Math.max(0,1-(k.elbow.x/.53)**2)));
+  }
+  poseBowArm(arm,end,s,k.elbow);
+ }
+}
+
 function animateArcher(body,time,targetWorld,dt,moving=false,dashing=false,willFire=false){
   const rig=body.userData.rig;if(!rig)return;
   const hasTarget=!!targetWorld,s=rig.aimScratch;
@@ -412,6 +504,8 @@ function animateArcher(body,time,targetWorld,dt,moving=false,dashing=false,willF
   body.rotation.z=THREE.MathUtils.lerp(body.rotation.z,moving?walk*.045:breath*.014,smooth);
   body.rotation.x=THREE.MathUtils.lerp(body.rotation.x,hasTarget?-.035:0,smooth);
   body.updateWorldMatrix(true,false);
+  if(rig.flow)davidShot(body,time,targetWorld,dt,walk,willFire);
+  else {
   // Convert the target and upright axis into body space, even with a rotated parent.
   body.getWorldQuaternion(s.worldQ).invert();
   s.up.set(0,1,0).applyQuaternion(s.worldQ);
@@ -451,6 +545,7 @@ function animateArcher(body,time,targetWorld,dt,moving=false,dashing=false,willF
   }else s.tail.set(-.49,.78,.18-walk*.11);
   poseBowArm(rig.rightArm,s.tail,s);
   body.userData.head.rotation.y=hasTarget?0:Math.sin(time*.0018+rig.phase)*.10;
+  }
   if(rig.flow){
     rig.flow(time*.001,moving,dashing,dt);
     for(const leg of body.userData.legs){
@@ -2973,7 +3068,8 @@ const aimPoint=target?new THREE.Vector3(target.group.position.x,1.05,target.grou
 if(target){
   const yaw=Math.atan2(aimPoint.x-pos.x,aimPoint.z-pos.z);
   // Face the target throughout the aiming cycle, not just for the firing frame.
-  if(willFire)hero.group.rotation.y=yaw;else turnActor(hero.group,yaw,dt,22);
+  turnActor(hero.group,yaw,dt,22);
+  if(willFire)hero.group.rotation.y=yaw;
 }
 animateArcher(hero.body,now,aimPoint,dt,l>.05,state.dashTime>0,willFire);
 if(willFire){
@@ -3335,16 +3431,24 @@ $('stage').onpointerdown=e=>{drag=e.clientX;spinning=false;updateMode();$('stage
 $('stage').onpointermove=e=>{if(drag!=null){angle+=(e.clientX-drag)*.015;drag=e.clientX}};
 $('stage').onlostpointercapture=()=>drag=null;
 $('rotateD').onclick=()=>{spinning=!spinning;updateMode()};
-for(const id of ['runD','aimD'])$(id).onclick=()=>{mode=mode===id?'':id;updateMode()};
+let poseStart=0;
+for(const id of ['runD','aimD'])$(id).onclick=()=>{mode=mode===id?'':id;poseStart=performance.now();updateMode()};
 function drawPortrait(now){
  if(prev&&now-prev<30)return;
  const dt=Math.min(.06,(now-prev)/1000);prev=now;
  if(spinning)angle+=dt*.54;
  model.group.rotation.y=angle;
- const b=model.body,phase=(now%1560)/1560;
- const fire=mode==='aimD'&&phase>.77&&phase<.88;
- b.userData.attackCd=Math.max(0,.61-phase*.8);
- mark.set(Math.sin(angle)*6,1.39,Math.cos(angle)*6);
- animateArcher(b,now,mode==='aimD'&&phase<.88?mark:null,dt,mode==='runD',false,fire);
+ const b=model.body,rig=b.userData.rig;
+ const t=Math.max(0,now-poseStart)%2420;
+ const ease=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x)};
+ const active=mode==='aimD';
+ const release=t<1560?2:(t-1560)/440;
+ rig.demo=active?{up:ease(t/390)*(1-ease((t-1970)/450)),draw:t<1560?ease((t-400)/810):0,release}:null;
+ mark.set(Math.sin(angle)*6,1.68,Math.cos(angle)*6);
+ animateArcher(b,now,active?mark:null,dt,mode==='runD',false,false);
+ if(active && t>=1560){
+  rig.heldArrow.visible=t<1730;
+  rig.heldArrow.position.z=-.193+(t-1560)*.019;
+ }
  viewer.render(studio,lens);
 }
