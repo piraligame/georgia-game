@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101c1b"><title>GEORGIA — თბილისის დაცვა</title><link rel="icon" type="image/png" href="./assets/icons/georgia-launcher.png?v=1.13"><link rel="stylesheet" href="./style.css?v=1.13"><link rel="stylesheet" href="front.css"></head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="hud">
+  <div class="brand"><b>GEORGIA</b><span>თბილისის დაცვა • 1.13</span></div>
+  <div class="statline"><div class="stat">🪙 <b id="coins">0</b></div><div class="stat">🌊 <b id="wave">1</b></div><div class="stat">⚔️ <b id="kills">0</b></div></div>
+  <div class="healthrow"><div class="healthtrack"><div id="healthbar"></div></div><span id="healthtext">100 / 100</span></div><div class="fortrow">🏰 ციხე <b id="fortressHP">500 / 500</b></div>
+</div>
+<div id="audioControls" role="group" aria-label="თამაშის აუდიო">
+  <button id="musicToggle" type="button" aria-label="ფონური მუსიკა" aria-pressed="true">🎵 მუსიკა</button>
+  <button id="sfxToggle" type="button" aria-label="საბრძოლო ხმები" aria-pressed="true">🔊 ეფექტები</button>
+</div>
+<div id="resourceBar"><span>🌲 <b id="wood">35</b></span><span>🛡️ <b id="guardCount">0/7</b></span><span>⭐ <b id="score">0</b></span></div>
+<button id="pauseBtn" type="button" aria-label="პაუზა და შენახვა">⏸</button>
+<div id="missionPanel"><div class="mission-top">📜 <b>სამეფოს დავალებები</b> <span id="missionRewards">🪙 0</span></div>
+<div class="mission-line" id="missionLine">მიზნები მალე გამოჩნდება</div></div>
+<div id="eraBanner"><span id="chapterTitle">🏰 თბილისი • ნარიყალა</span><span id="chapterMission">დავით შავშეთელი • დაიცავი დედაქალაქი</span></div>
+<div id="guide">🏹 ახალი საბრძოლო ანიმაციები • 🔊 ბრძოლის ხმები • 🏰 დაიცავი ციხე</div>
+<div id="toast"></div><div id="comboFlash" class="hidden">⚔️ ×2 COMBO</div><div id="eventBadge" class="event-badge hidden">⚔️ მტრის შეტევა</div>
+<canvas id="miniMap" width="132" height="132" aria-label="მინი რუკა"></canvas>
+<div id="zoomControls" aria-label="კამერის მასშტაბი">
+  <button id="zoomOutBtn" type="button" aria-label="კამერის დაშორება">−</button>
+  <span id="zoomLabel">75%</span>
+  <button id="zoomInBtn" type="button" aria-label="კამერის მოახლოება">+</button>
+</div><div id="waveInfo"><span id="waveObjective">🏰 დაიცავი ციხე</span><span id="waveRemain">0 მტერი</span></div><div id="questTracker">🏡 გადაარჩინე სოფლის მცხოვრები <b id="villagerCount">0/1</b></div>
+<div id="structurePanel" class="structure-panel hidden"><span id="structureLabel">🏹 კოშკი • დონე 1</span><button id="structureUpgradeBtn">⬆️ გააძლიერე 🪙 <b id="structurePrice">40</b></button></div>
+<div id="buildpanel">
+  <div class="buildtabs"><button id="defenseTab" class="active" type="button">🛡️ დაცვა</button><button id="villageTab" type="button">🏘️ სოფელი</button><button id="armyTab" type="button">⚔️ ჯარი</button></div>
+  <div class="panel-title">🏰 ააშენე და განავითარე <span id="buildProgress">0/18</span></div>
+  <div id="spotHint">მიუახლოვდი მონიშნულ ადგილს</div>
+  <div id="defenseBuilds" class="buildrow">
+    <button id="wallBtn" class="build"><b>🧱 კედელი</b><small>🪙 20</small></button>
+    <button id="towerBtn" class="build"><b>🏹 კოშკი</b><small>🪙 45</small></button>
+    <button id="trapBtn" class="build"><b>🪤 მახე</b><small>🪙 28 🌲 2</small></button>
+    <button id="ballistaBtn" class="build"><b>🎯 ბალისტა</b><small>🪙 85 🌲 10</small></button>
+    <button id="upgradeBtn" class="build"><b>⬆️ გმირი</b><small id="upgradePrice">🪙 60</small></button>
+  </div>
+  <button id="castleUpgradeBtn" class="castle-upgrade">🏰 ციხის დონე <b id="castleLevel">1/5</b><small id="castleUpgradeCost">🪙 110 🌲 12</small></button>
+  <div id="villageBuilds" class="hidden">
+    <div class="village-builds">
+      <button id="farmBtn" class="build"><b>🌾 ფერმა</b><small>🪙 55 🌲 4</small></button>
+      <button id="lumberBtn" class="build"><b>🪓 სახერხი</b><small>🪙 60 🌲 0</small></button>
+      <button id="workshopBtn" class="build"><b>⚒️ სახელოსნო</b><small>🪙 80 🌲 8</small></button>
+      <button id="barracksBtn" class="build"><b>🛡️ ყაზარმა</b><small>🪙 110 🌲 12</small></button>
+    </div>
+  </div>
+  <div id="armyBuilds" class="hidden">
+    <div class="army-grid">
+      <button id="recruitBtn" class="build"><b>🛡️ ხმლიანი</b><small>🪙35 🌲3</small></button>
+      <button id="archerRecruitBtn" class="build"><b>🏹 მშვილდოსანი</b><small>🪙55 🌲5</small></button>
+      <button id="medicRecruitBtn" class="build"><b>💚 მკურნალი</b><small>🪙70 🌲7</small></button>
+    </div>
+    <button id="armyUpgradeBtn" class="recruit-btn">⬆️ ჯარის წვრთნა <small id="armyUpgradeCost">🪙90 🌲9</small></button>
+  </div>
+</div>
+<aside id="siteDock" class="site-dock hidden" aria-label="მშენებლობის მართვა">
+ <div class="site-head"><strong id="siteTitle">🏰 სამშენებლო ადგილი</strong><small id="siteLevel">დონე 1</small></div>
+ <div id="siteHint">მშენებლობა შესაძლებელია გადაადგილებისასაც</div>
+ <button id="siteChooseBtn" class="dock-secondary hidden" type="button">🏘️ აირჩიე შენობა</button>
+ <button id="fortRepairBtn" class="dock-secondary hidden" type="button">🛠️ შეაკეთე ციხე</button>
+ <div id="siteChoices" class="site-choices hidden" aria-label="შენობის არჩევა"></div>
+ <button id="siteBuildBtn" class="dock-primary" type="button">🏗️ აშენება</button>
+ <button id="siteWorkerBtn" class="dock-secondary hidden" type="button">👷 დაიქირავე მუშა</button>
+ <button id="siteWeaponBtn" class="dock-secondary hidden" type="button">⚒️ გააძლიერე მშვილდი</button>
+ <div id="siteFeedback" class="site-feedback" aria-live="polite"></div>
+ </aside>
+ <aside id="troopDock" class="troop-dock hidden" aria-label="ჯარის დაქირავება">
+   <button id="troopToggle" class="dock-secondary" type="button">⚔️ ჯარი <span id="troopCount">0/9</span></button>
+   <div id="troopChoices" class="troop-choices hidden">
+     <div id="troopDescription">აირჩიე მოკავშირე</div>
+     <button id="hireSword" type="button"></button>
+     <button id="hireArcher" type="button"></button>
+     <button id="hireHealer" type="button"></button>
+     <button id="hireSpear" type="button"></button>
+     <button id="hireCavalry" type="button"></button>
+     <button id="trainTroops" type="button"></button>
+     <button id="formationBtn" type="button">🛡️ ბრძანება: გამომყევი</button>
+   </div>
+ </aside>
+ <div id="worldBuildInfo" class="world-build-info hidden" aria-live="polite">
+  <div id="worldBuildTitle">🏰 სამშენებლო ადგილი</div>
+  <div class="world-build-meter"><div id="worldBuildBar"></div></div>
+  <div id="worldBuildCost">მიუახლოვდი • მონეტები თავად ჩაირიცხება</div>
+</div>
+<div id="contextActions" class="context-actions hidden">
+  <button id="cycleBuildingBtn" type="button">🔄 სხვა შენობა</button>
+  <button id="recruitNearbyBtn" type="button">🛡️ დაიქირავე მცველი</button>
+  <button id="upgradeHeroQuick" type="button">🏹 გმირის გაძლიერება</button>
+</div>
+<div id="joystick" aria-hidden="true"><div id="stick"></div></div>
+
+<div id="pauseOverlay" class="reward-overlay hidden">
+  <section class="reward-card"><div class="reward-kicker">🏰 GEORGIA 1.13</div>
+    <h2>ნარიყალას მართვა</h2><p id="pauseSummary">პროგრესი ინახება და შეგიძლია თამაშს დაუბრუნდე.</p>
+    <div class="pause-actions">
+      <button id="resumeBtn">▶️ გაგრძელება</button><button id="menuReturnBtn">🏠 მთავარ მენიუში</button><button id="saveBtn">💾 შენახვა</button>
+      <button id="restartBtn">↻ თავიდან დაწყება</button>
+    </div><small class="pause-note">შენახვა ინარჩუნებს მიმდინარე ტალღის დასაწყისის მდგომარეობას, შენობებს, ჯარსა და რესურსებს.</small>
+  </section>
+</div>
+<div id="rewardOverlay" class="reward-overlay hidden">
+<section class="reward-card"><div class="reward-kicker">⚔️ ტალღა მოგერიებულია!</div>
+<h2 id="rewardTitle">აირჩიე განვითარების გზა</h2><p>აირჩიე ერთი ჯილდო. შემდეგი მტრის ტალღა არჩევანის შემდეგ დაიწყება.</p>
+<div class="reward-options">
+<button id="rewardBow" class="reward-option"><strong>🏹 მშვილდოსანი</strong><span>უფრო ძლიერი და სწრაფი ისრები</span></button>
+<button id="rewardFort" class="reward-option"><strong>🏰 ციხის დაცვა</strong><span>მეტი გამძლეობა და შეკეთება</span></button>
+<button id="rewardTower" class="reward-option"><strong>🗼 კოშკების ძალა</strong><span>მშვილდოსნის კოშკები ძლიერდება</span></button>
+<button id="rewardArmy" class="reward-option"><strong>🛡️ სამეფოს ჯარი</strong><span>მოკავშირეების ზიანი და სიცოცხლე იზრდება</span></button>
+</div><div class="reward-earned" id="rewardEarned"></div></section></div>
+<div id="center"><section id="intro" class="modal"><div id="front">
+<div id="art"><button id="inspectD"><span class="kaa">დავითის დათვალიერება</span><span class="enn">View David</span> ↻</button><span id="engTitle" class="enn">Tbilisi Defence</span>
+<button id="continueBtn" class="hidden"><span class="kaa">▶ გაგრძელება</span><span class="enn">▶ Continue</span></button>
+<button class="hit" id="startBtn" aria-label="თამაშის დაწყება"><span class="enn">Start game</span></button>
+<button class="hit" id="settingsOpen" aria-label="პარამეტრები"><span class="enn">⚙ Settings</span></button>
+<button class="hit" id="partnersOpen" aria-label="რეკლამა • ჩვენი პარტნიორები"><span class="enn">Ad · Our partners ↗</span></button>
+</div></div>
+<dialog id="prefs"><form method="dialog"><button class="dismiss" aria-label="Close">×</button></form><h1>GEORGIA</h1><h2><span class="kaa">თბილისის დაცვა</span><span class="enn">Tbilisi Defence</span></h2><p><span class="kaa">დავით შავშეთელი — თბილისის მცველი. ააშენე გალავნები, კოშკები და სოფელი. შეაგროვე რესურსები და დაიცავი ქალაქი.</span><span class="enn">Davit Shavsheteli — defender of Tbilisi. Build walls, towers and a village. Gather resources and defend the city.</span></p><div id="bestRecord">🏆 პირადი რეკორდი: 0 ტალღა</div><div class="studio-credit" aria-label="Developer and support">
+ <span>🎮 PIRALI Game presents GEORGIA</span>
+ <a href="mailto:piraligameofficial@gmail.com" rel="noopener">✉ piraligameofficial@gmail.com</a>
+ </div><a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">🔒 კონფიდენციალურობის პოლიტიკა / Privacy Policy</a><small>ტელეფონი: ქვედა ნაწილში შეეხე და ამოძრავე თითი • კომპიუტერი: WASD / ისრები<br>ადგილზე მისვლა → ქვემოთ მარჯვნივ „აშენება“ • 🎵 მუსიკა თამაშთან ერთად</small></dialog>
+<dialog id="confirmP"><form method="dialog"><button class="dismiss" aria-label="Close">×</button></form>
+<h2><span class="kaa">ჩვენი პარტნიორები</span><span class="enn">Our partners</span></h2>
+<p><span class="kaa">გაიხსნება პარტნიორების სარეკლამო გვერდის სატესტო ვერსია.</span><span class="enn">Preview the partner advertising page.</span></p>
+<button id="goP"><span class="kaa">გადასვლა</span><span class="enn">Open</span></button><button id="cancelP"><span class="kaa">გაუქმება</span><span class="enn">Cancel</span></button></dialog>
+<dialog id="partners"><form method="dialog"><button class="dismiss" aria-label="Close">×</button></form>
+<h2>🇬🇪 <span class="kaa">ჩვენი პარტნიორები</span><span class="enn">Our partners</span></h2><small><span class="kaa">რეკლამა • გარე ბმულები</span><span class="enn">Advertising • External links</span></small><a href="https://www.facebook.com/share/1DNG9eBmJs/" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/pirali-series.png" alt=""><div><span class="kaa">ფირალი • სერიალი</span><span class="enn">PIRALI • Series</span><small>Facebook</small></div>↗</a><a href="https://play.google.com/store/apps/details?id=ge.piraligame.pirali" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/pirali-game.png" alt=""><div><span class="kaa">ფირალი • თამაში</span><span class="enn">PIRALI • Game</span><small>Google Play</small></div>↗</a><a href="https://play.google.com/store/apps/details?id=com.piraligame.georgia" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/georgia-launcher.png" alt=""><div><span class="kaa">GEORGIA</span><span class="enn">GEORGIA</span><small>Google Play</small></div>↗</a><a href="https://play.google.com/store/apps/details?id=ge.weeklyplus.app" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/dgeni.svg" alt=""><div><span class="kaa">დღენი</span><span class="enn">Dgeni</span><small><span class="kaa">დაგეგმე ყოველი დღე</span><span class="enn">Plan every day</span></small></div>↗</a><a href="https://www.facebook.com/share/1CSoCh1do5/" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/ggg.webp" alt=""><div><span class="kaa">Georgian Gamers Guild</span><span class="enn">Georgian Gamers Guild</span><small>Facebook</small></div>↗</a><a href="https://www.facebook.com/share/g/19th8bpLWm/" target="_blank" rel="noopener noreferrer"><img src="./assets/icons/gdg.svg" alt=""><div><span class="kaa">Georgian Digital Guild</span><span class="enn">Georgian Digital Guild</span><small>Facebook</small></div>↗</a></dialog>
+</section><section id="over" class="modal hidden"><div class="crest">⚔</div><h1>ბრძოლა დასრულდა</h1><p id="result"></p><button id="againBtn" class="primary">თავიდან თამაში</button></section></div>
+<script src="./i18n.js?v=1.13"></script>
+<script type="module" src="./main.js?v=1.13"></script>
+<script>
+const byId=id=>document.getElementById(id);
+byId('settingsOpen').onclick=()=>byId('prefs').showModal();
+byId('partnersOpen').onclick=()=>byId('confirmP').showModal();
+byId('cancelP').onclick=()=>byId('confirmP').close();
+byId('goP').onclick=()=>{byId('confirmP').close();byId('partners').showModal()};
+</script><dialog id="portrait"><div id="stage"></div><header><b>დავით შავშეთელი</b><small>თითით მოატრიალე</small></header><button id="backD" aria-label="დახურვა">×</button><footer><button id="rotateD">↻</button><button id="runD">სირბილი</button><button id="aimD">სროლა</button></footer></dialog></body></html>

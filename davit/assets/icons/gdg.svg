@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><radialGradient id="bg"><stop stop-color="#49251d"/><stop offset="1" stop-color="#130e0c"/></radialGradient><linearGradient id="gold" x2="0.85" y2="1"><stop stop-color="#ffdf91"/><stop offset=".5" stop-color="#ca923d"/><stop offset="1" stop-color="#f8c970"/></linearGradient></defs>
+<circle cx="256" cy="256" r="248" fill="url(#bg)" stroke="#b87736" stroke-width="8"/><circle cx="256" cy="256" r="231" fill="none" stroke="#f1bc64" stroke-width="3"/><circle cx="256" cy="256" r="219" fill="none" stroke="#793b2d" stroke-width="3"/>
+<path d="M170 100h172v136q0 70-86 104-86-34-86-104Z" fill="#832c26" stroke="url(#gold)" stroke-width="7"/>
+<path d="M256 104v221M174 188h164" stroke="#edb65f" stroke-width="5"/>
+<g fill="none" stroke="#ffda8b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M188 123h50v31h-50zm15 38h20m-10-7v7"/><path d="M276 125h43v30h-43zm43 9 10-6v24l-10-6"/><path d="M192 216h41v50h-41zm0 12h41m-28 15h15"/><path d="M275 216h45v38h-45zm8 38v10m29-10v10m-29-27h29"/></g>
+<g stroke="#eec071" stroke-width="9" stroke-linecap="round"><path d="m120 180 230 146m42-146L162 326"/><path d="m116 177 23 5m257-5-23 5" stroke-width="5"/></g>
+<path d="M226 347h60l-6-10-13 6-11-18-11 18-13-6Z" fill="#eac16e"/>
+<g fill="url(#gold)" font-family="Georgia,serif" text-anchor="middle" font-weight="bold"><text x="256" y="383" font-size="37" textLength="318" lengthAdjust="spacingAndGlyphs">GEORGIAN</text><text x="256" y="421" font-size="36" textLength="276" lengthAdjust="spacingAndGlyphs">DIGITAL GUILD</text></g>
+<g transform="translate(217 438)"><rect width="78" height="44" rx="4" fill="#fff5e3"/><path d="M39 0v44M0 22h78" stroke="#bd2c2d" stroke-width="8"/><g stroke="#bd2c2d" stroke-width="3"><path d="M17 7v10M12 12h10M61 7v10M56 12h10M17 27v10M12 32h10M61 27v10M56 32h10"/></g></g></svg>
