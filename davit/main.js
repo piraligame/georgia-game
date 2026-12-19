@@ -1,4 +1,5 @@
-import {dress} from './david.js';
+import {landscape} from './valley.js';
+import {dress} from './david.js?v=3';
 import * as THREE from './vendor/three.module.js';
 import { createGameAudio } from './audio.js?v=1.13';
 
@@ -17,7 +18,7 @@ function renderAudioControls(){
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8dc8bf);
-scene.fog = new THREE.FogExp2(0x9ac9b7, .009);
+scene.fog = new THREE.FogExp2(0x9ac9b7, .0034);
 const mobileRenderer=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches||innerWidth<760;
 const renderer = new THREE.WebGLRenderer({antialias:!mobileRenderer,alpha:false,powerPreference:'high-performance'});
 // Scalable resolution avoids sustained overheating on phones with large late-game armies.
@@ -110,40 +111,8 @@ function dist2(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 const floor=mesh(scene,new THREE.PlaneGeometry(420,420),materials.grass);
 floor.rotation.x=-Math.PI/2;floor.position.y=-.06;floor.castShadow=false;
 const staticScenery=new THREE.Group();scene.add(staticScenery);
-const patchMat=[
-  new THREE.MeshBasicMaterial({color:0x98bb7d,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({color:0x62975f,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}),
-  new THREE.MeshBasicMaterial({color:0xbdaf7b,transparent:true,opacity:.09,depthWrite:false,side:THREE.DoubleSide})
-];
-for(let i=0;i<260;i++){
-  const x=rand(-155,155),z=rand(-155,155);
-  const patch=mesh(staticScenery,new THREE.CircleGeometry(rand(.65,1.7),9),patchMat[i%3],x,-.044,z);
-  patch.rotation.x=-Math.PI/2;patch.rotation.z=rand(0,6.28);
-  patch.scale.set(rand(.5,1.85),rand(.65,1.55),1);
-  patch.castShadow=false;
-}
-// Hand-shaped village lanes: smooth translucent ribbons follow cottages and gates.
-const pathMaterial=new THREE.MeshBasicMaterial({color:0xe5c69d,transparent:true,opacity:.28,
- side:THREE.DoubleSide,depthWrite:false});
-function drawVillagePath(points,width=1.75){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],-.038,p[1])));
- const vertices=[],uvs=[],indices=[];
- const n=58;
- for(let i=0;i<=n;i++){
-   const t=i/n,pos=curve.getPoint(t),tangent=curve.getTangent(t);
-   const nrm=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
-   const taper=.90+.10*Math.sin(t*Math.PI*4);
-   for(const side of [-1,1]){
-     vertices.push(pos.x+nrm.x*width*.5*side*taper,pos.y,pos.z+nrm.z*width*.5*side*taper);
-     uvs.push(side*.5+.5,t*8);
-   }
-   if(i<n){let k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
- geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);
- geo.computeVertexNormals();
- const road=mesh(scene,geo,pathMaterial);road.castShadow=false;
-}
+const lanes=[];
+function drawVillagePath(points,width){lanes.push({points,width})}
 drawVillagePath([[-36,12],[-24,10],[-16,8],[-10,7],[-4,6],[0,5]],1.8);
 drawVillagePath([[35,14],[23,9],[15,6],[9,5],[4,5]],1.9);
 drawVillagePath([[5,33],[5,20],[5,14],[4,9]],1.4);
@@ -154,10 +123,6 @@ drawVillagePath([[15,61],[11,48],[5,33]],1.7);
 drawVillagePath([[-9,-67],[-13,-44],[-16,-28]],1.68);
 // Larger field allows continued battles and construction while zoomed in.
 const ambientTrees=[];
-const trunkMat=mat(0x70583b),leaf1=mat(0x36774d),leaf2=mat(0x5b9255),leaf3=mat(0x739e5d);
-for(let i=0;i<130;i++){let x=rand(-94,94),z=rand(-94,94);if(Math.hypot(x,z)<11)continue;const t=new THREE.Group();t.position.set(x,0,z);cyl(t,.25,.35,2.3,trunkMat,0,1,0);cone(t,1.5,3.5,[leaf1,leaf2,leaf3][i%3],0,3.5,0);cone(t,1.15,3,[leaf1,leaf2,leaf3][(i+1)%3],0,5,0);t.scale.setScalar(rand(.7,1.25));t.userData.wind=rand(0,6.28);staticScenery.add(t);if(i%2===0&&!mobileRenderer)ambientTrees.push(t)}
-for(let i=0;i<115;i++){let x=rand(-74,74),z=rand(-74,74);if(Math.hypot(x,z)<6)continue;const g=new THREE.Group();g.position.set(x,0,z);if(i%3===0){sphere(g,rand(.17,.35),materials.rock,0,.1,0)}else{cone(g,.32,rand(.45,.85),i%2?leaf2:leaf3,0,.28,0)}staticScenery.add(g)}
-
 // Old Tbilisi's hillside silhouettes, rocky Narikala ridge and distant Mtkvari river.
 // Stylized fiction set in Georgian historical landscapes, not a literal architectural reconstruction.
 const oldTbilisi=new THREE.Group();scene.add(oldTbilisi);
@@ -202,54 +167,9 @@ riverGeometry.setIndex(riverIndices);riverGeometry.computeVertexNormals();
 const river=mesh(scene,riverGeometry,new THREE.MeshStandardMaterial({
  color:0x659fa8,roughness:.38,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));
 river.castShadow=false;
-// Village houses, worn roads and subtle meadow flowers make the fortress a place worth defending.
-const slate=mat(0x3f7398),plaster=mat(0xe6d6b0),beam=mat(0x76543a);
-for(const [x,z,scale] of [[15,5,1],[14,-9,.83],[-15,5,1.08],[-14,-9,.84],[1,15,.94]]){
-  const house=new THREE.Group();house.position.set(x,0,z);house.scale.setScalar(scale);
-  cube(house,3.4,2.4,2.7,plaster,0,1.2,0);
-  for(const xx of [-1.55,1.55])cube(house,.18,2.55,2.83,beam,xx,1.28,0);
-  for(const zz of [-1.25,1.25])cube(house,3.42,.17,.16,beam,0,1.5,zz);
-  // Real pitched roof: two sloping tiled wings and timber ridge, no flat overlapping slabs.
-  const leftRoof=cube(house,2.37,.16,3.15,slate,-1.06,3.18,0);leftRoof.rotation.z=.49;
-  const rightRoof=cube(house,2.37,.16,3.15,slate,1.06,3.18,0);rightRoof.rotation.z=-.49;
-  cube(house,.28,.17,3.22,beam,0,3.70,0);
-  for(const zz of [-1.40,1.40]){
-    cube(house,3.25,.14,.16,beam,0,2.67,zz);
-  }
-  cube(house,.48,.78,.44,materials.rock,-.78,3.77,-.55);
-  cone(house,.35,.40,materials.dark,-.78,4.33,-.55);
-  for(const wx of [-1,1])for(const wz of [-1.12,1.12])
-    cube(house,.12,1.25,.12,beam,wx*1.55,1.0,wz);
-  cube(house,.68,1.36,.12,materials.wood,0,.75,1.39);
-  for(const xx of [-1.0,1.0])cube(house,.55,.55,.15,materials.dark,xx,1.58,1.42);
-  cyl(house,.09,.11,1.8,materials.wood,1.08,3.22,-.66);
-  // Rustic yard fencing and storage crates.
-  for(let j=-2;j<=2;j++){
-    cube(house,.13,.83,.16,beam,j*.74,.42,-2.40);
-  }
-  for(const h of [.35,.65])cube(house,3.3,.10,.13,beam,0,h,-2.38);
-  for(let k=0;k<2;k++){
-    const crate=cube(house,.60,.52,.62,materials.wood,1.90+k*.48,.26,1.80);
-    crate.rotation.y=.2*k;
-  }
-  scene.add(house);
-}
-function timberOr(material){return material}
-
-for(let i=0;i<190;i++){
-   const x=rand(-83,83),z=rand(-83,83);
-  if(Math.hypot(x,z)<11)continue;
-  const petals=mesh(scene,new THREE.OctahedronGeometry(rand(.07,.15),0),
-    [materials.gold,materials.yellow,materials.wall][i%3],x,.10,z);
-  petals.castShadow=false;
-}
 const castle=new THREE.Group();scene.add(castle);
-cyl(castle,3.25,3.65,.45,materials.rock,0,.22,0);
-cube(castle,3.5,2.5,3.5,materials.wall,0,1.7,0);
-for(let x of [-1.6,1.6])for(let z of [-1.6,1.6]){cyl(castle,.75,.85,3.8,materials.wall,x,2,z);cone(castle,1,1.7,materials.roof,x,4.75,z)}
-cube(castle,1.25,2,.25,materials.wood,0,1.15,1.84);
-for(let x=-1.3;x<=1.4;x+=.85)cube(castle,.58,.45,.65,materials.wall,x,3.13,1.65);
 
+function timberOr(material){return material}
 const castleTorches=[];
 for(const x of [-2.38,2.38]){
   const torch=new THREE.Group();torch.position.set(x,0,3.0);
@@ -271,8 +191,8 @@ function makeGeorgianFlag(){
   }
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
-const flag=mesh(castle,new THREE.PlaneGeometry(1.85,1.18),new THREE.MeshBasicMaterial({map:makeGeorgianFlag(),side:THREE.DoubleSide}),0,6.1,0);
-flag.rotation.y=-.35;
+const flag=mesh(castle,new THREE.PlaneGeometry(2.1,1.34,14,4).translate(1.05,0,0),new THREE.MeshBasicMaterial({map:makeGeorgianFlag(),side:THREE.DoubleSide}),0,6.20,0);
+flag.rotation.y=3.86;
 cyl(castle,.05,.05,4,materials.dark,0,5,0);
 
 // The former groundRing was removed: no thick ring below the player or castle.
@@ -459,7 +379,8 @@ function davidShot(body,time,target,dt,walk,fire){
   s.tail.lerp(k.wrist,1-ease((release-.40)/.60));
  }
  // Guide the hand around the outside of the chest while raising or lowering.
- s.tail.lerp(k.rest.set(-.49,.78,.19-walk*.11),1-lift);
+ const stride=walk;
+ s.tail.lerp(k.rest.set(-.469,.691+.09*Math.abs(stride),.146-.263*stride),1-lift);
  s.tail.z+=.29*Math.sin(Math.PI*lift);
  // Keep a bracer's width of clearance while switching targets or lowering the bow.
  const envelope=.406*Math.sqrt(Math.max(0,1-(s.tail.x/.51)**2));
@@ -480,7 +401,22 @@ function davidShot(body,time,target,dt,walk,fire){
    k.elbow.x=Math.min(k.elbow.x,-.24-.17*pull);
    k.elbow.z=Math.max(k.elbow.z,.12+.251*lift,.405*Math.sqrt(Math.max(0,1-(k.elbow.x/.53)**2)));
   }
+  // With the bow down, the elbow hangs behind the wrist and the palm faces the thigh.
+  const relax=1-ease(lift);
+  if(right)k.rest.set(-.488,1.055+.04*Math.abs(walk),-.066-.185*walk);
+  else k.rest.set(.474,1.065,.025+.044*walk);
+  k.elbow.lerp(k.rest,right?1-ease(lift/.43):relax);
+  if(right && lift<.73){
+    const arc=Math.sin(Math.PI*lift/.73);
+    k.elbow.x-=.068*arc;
+    k.elbow.z+=.17*arc;
+  }
   poseBowArm(arm,end,s,k.elbow);
+  if(right){
+    arm.hand.rotation.set(relax*(-.19+.29*walk),relax*1.28,relax*.06);
+  }else{
+    arm.hand.quaternion.copy(rig.bow.quaternion);
+  }
  }
 }
 
@@ -783,12 +719,17 @@ function rebuildTower(b){
  b.decor=null;
  const level=b.level,height=3.05+(level-1)*.69;
  const visual=new THREE.Group();b.group.add(visual);
- const m=level===1?mat(0x8b745a):level===2?mat(0xb8b39c):
+ const m=level===1?mat(0xb5a088):level===2?mat(0xcdb8a0):
    level===3?mat(0xb6c0ba):mat(0x687b80);
  const roof=level===1?mat(0x855341):level===2?mat(0xa65c43):
    level===3?mat(0x427e89):mat(0x314e70);
  const crownMaterial=level>=4?materials.gold:materials.wall;
- cyl(visual,.92+level*.085,1.17+level*.085,height,m,0,height*.5,0);
+ const masonry=m.clone();masonry.map=valley.stone();
+ cyl(visual,.92+level*.085,1.17+level*.085,height,masonry,0,height*.5,0);
+ for(let j=0;j<6;j++){
+  const a=j*Math.PI/3+.27,r=1.055+level*.085;
+  cube(visual,.16,.44,.095,materials.dark,Math.sin(a)*r,height*.55,Math.cos(a)*r).rotation.y=a;
+ }
  for(let tier=1;tier<=level;tier++){
    const y=height*(tier/level)-.13;
    cyl(visual,1.05+level*.07,1.04+level*.07,.16,crownMaterial,0,y,0);
@@ -1009,6 +950,7 @@ for(const [i,coords] of [
  info.userData.economyPlot=plot;economyPlots.push(plot);
  paintEconomySign(plot);
 }
+const valley=landscape(scene,castle,floor,lanes,slots,economyPlots);
 function economyCost(kind){return economyDefinitions[kind]}
 function economyUpgradePrice(b){return{coins:30+b.level*38,wood:2+b.level*5}}
 function nearestPlot(){
@@ -3294,7 +3236,12 @@ for(const torch of castleTorches){
   torch.flame.scale.y=.84+.18*Math.sin(now*.019+torch.phase);
   torch.flame.rotation.y+=dt*.55;
 }
-flag.rotation.y=-.35+Math.sin(now*.0017)*.075;
+flag.rotation.y=3.86+Math.sin(now*.0017)*.09;
+const cloth=flag.geometry.attributes.position;
+for(let i=0;i<cloth.count;i++){
+ const x=cloth.getX(i);cloth.setZ(i,.115*x*Math.sin(5*x-now*.005));
+}
+cloth.needsUpdate=true;
 const desired=cameraFollowPosition(pos);
 camera.position.lerp(desired,Math.min(1,dt*3.4));
 camera.lookAt(pos.x,1.05,pos.z);

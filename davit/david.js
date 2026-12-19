@@ -89,7 +89,17 @@ export function dress(body){
   a.shoulder.set(.337*a.side,1.43,0);
   s=sculpt(a.upper);s.oval(0x49515b,0,0,0,.113,.586,.115);s.band(dark,-.18,.14,.54,.135,.119);s.band(gold,.08,.122,.055,.12);s.oval(burgundy,0,-.465,0,.151,.29,.15);s.done();
   s=sculpt(a.lower);s.oval(0x505254,0,0,0,.092,.61,.092);s.band(leather,.043,.109,.79,.108,.078);for(let j of [-.326,.35])s.band(gold,j,j<0?.112:.088,.044,j<0?.112:.088);s.done();
-  s=sculpt(a.hand);s.oval(0x482519,0,0,0,.074,.096,.088);s.oval(skin,0,-.019,.043,.075,.065,.065);for(let k=0;k<4;k++)s.oval(skin,(k-1.5)*.033,-.037,.087,.019,.034,.026);s.done();
+  s=sculpt(a.hand);
+  if(a.side<0){
+   s.oval(0x482519,0,-.013,0,.078,.091,.058);
+   for(let k=0;k<4;k++)s.oval(skin,(k-1.5)*.034,-.087+.006*Math.abs(k-1),.026,.02,.051,.029);
+   s.oval(skin,-.068,-.039,.045,.026,.055,.027,.34);
+  }else{
+   s.oval(0x472314,.035,.005,-.01,.079,.108,.081);
+   for(let k=0;k<4;k++)s.oval(skin,-.013,(k-1.5)*.039,.06,.066,.024,.039);
+   s.oval(skin,-.069,.018,-.001,.036,.064,.038,-.25);
+  }
+  s.done();
  }
  for(let i=0;i<2;i++){
   const leg=legs[i];leg.clear();leg.position.set(i?.145:-.145,.783,0);
